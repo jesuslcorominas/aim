@@ -1,0 +1,32 @@
+# PR-Agent settings. Read from the default branch (develop); the workflow is .github/workflows/pr-agent.yml.
+
+[config]
+response_language = "es-ES"
+
+[pr_reviewer]
+num_max_findings = 5
+# Drop findings the model rates below 7/10. Since PR-Agent 0.51, /improve runs /review,
+# so this filter applies to both.
+min_finding_confidence = 7
+extra_instructions = """
+Revisa como desarrollador sénior de Kotlin Multiplatform y Compose Multiplatform.
+
+Contexto del proyecto:
+- App para comprobar números de la Lotería de Navidad y avisar con una notificación local cuando tienen premio.
+- `core` es Kotlin puro (modelo y casos de uso): nada de Compose, Ktor ni APIs de plataforma.
+- `data` implementa los repositorios de `core`: fuentes de resultados sobre Ktor (SELAE, réplica de RTVE, El País) y almacenamiento local.
+- `ui` es Compose Multiplatform compartido por Android e iOS, con ViewModel y Koin.
+- Importes siempre en céntimos (`Long`); los premios se publican por décimo de 20 € y se escalan a lo jugado.
+- Un premio se notifica la primera vez y otra vez solo si cambia su importe.
+
+Céntrate en:
+- Corrutinas, StateFlow y ciclo de vida (comprobación en primer plano y en segundo plano a la vez).
+- Parseo defensivo de las respuestas externas (bloqueos, HTML, formatos que cambian).
+- Errores lógicos en el cálculo de premios y en la deduplicación de notificaciones.
+- Regresiones en Android o en iOS.
+- Calidad de los tests.
+
+Formato:
+- Solo observaciones accionables, cada una con su severidad: P0 (bug o pérdida de datos), P1 (importante) o P2 (menor).
+- Nada de estilo ni formato: eso ya lo cubre ktlint.
+"""
