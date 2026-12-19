@@ -1,0 +1,106 @@
+name: Publish Android
+
+# Builds the signed release bundle and uploads it to the internal testing track of Google Play
+# after each merge to main (a release). Only trusted code reaches main (PR + "Tests & Lint"), so
+# this is the only workflow that gets the signing and Play secrets.
+#
+# Secrets (repo settings → Secrets and variables → Actions):
+#   KEYSTORE_BASE64     upload keystore (.jks) in base64
+#   KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+#   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON   service account with release rights on the app
+# Without the keystore the job stops with a warning; without the Play account it builds and keeps
+# the bundle as an artifact (the very first upload to a new Play app is manual anyway).
+#
+# Promotion from internal to production is done in Play Console.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-android
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PACKAGE_NAME: com.jesuslcorominas.aim
+
+jobs:
+  bundle:
+    name: Android — signed bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check signing secrets
+        id: secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then echo "signing=true" >> "$GITHUB_OUTPUT"; else
+            echo "signing=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::KEYSTORE_BASE64 no está configurado: no se genera el bundle firmado."
+          fi
+          if [ -n "$PLAY_JSON" ]; then echo "play=true" >> "$GITHUB_OUTPUT"; else
+            echo "play=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON no está configurado: el bundle queda como artefacto."
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.secrets.outputs.signing == 'true'
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        if: steps.secrets.outputs.signing == 'true'
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Restore keystore
+        if: steps.secrets.outputs.signing == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+
+      - name: Read version
+        if: steps.secrets.outputs.signing == 'true'
+        id: version
+        run: |
+          echo "name=$(grep '^app.versionName=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+          echo "code=$(grep '^app.versionCode=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed bundle
+        if: steps.secrets.outputs.signing == 'true'
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:bundleRelease --no-daemon --stacktrace
+
+      - name: Upload bundle artifact
+        if: steps.secrets.outputs.signing == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aim-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}.aab
+          path: androidApp/build/outputs/bundle/release/androidApp-release.aab
+          retention-days: 30
+
+      - name: Upload to Google Play (internal)
+        if: steps.secrets.outputs.signing == 'true' && steps.secrets.outputs.play == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.PACKAGE_NAME }}
+          releaseFiles: androidApp/build/outputs/bundle/release/androidApp-release.aab
+          track: internal
+          status: completed
+          whatsNewDirectory: distribution/whatsnew
