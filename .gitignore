@@ -1,0 +1,19 @@
+.DS_Store
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+xcuserdata/
+captures/
+.externalNativeBuild/
+.cxx/
+*.xcworkspace/xcuserdata/
+iosApp/build/
+DerivedData/
+# Signing material never enters the repo: it lives in _env-files/ of the workspace and in CI secrets.
+*.jks
+*.keystore
+keystore.properties
+play-service-account*.json
