@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,14 +52,15 @@ fun TicketsScreen(
     onDelete: (String) -> Unit,
 ) {
     Scaffold(
-        containerColor = AimColors.Paper,
+        containerColor = AimColors.Background,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onAdd,
-                containerColor = AimColors.Ink,
-                contentColor = AimColors.Paper,
+                containerColor = AimColors.Orange,
+                contentColor = AimColors.OnOrange,
+                shape = RoundedCornerShape(8.dp),
                 icon = { Icon(AimIcons.Add, contentDescription = null) },
-                text = { Text("Añadir", fontWeight = FontWeight.SemiBold) },
+                text = { Text("AÑADIR", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) },
             )
         },
     ) { padding ->
@@ -72,16 +75,18 @@ fun TicketsScreen(
                 ) {
                     item {
                         Text(
-                            "Mis números · ${state.items.size}",
+                            "MIS NÚMEROS · ${state.items.size}",
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AimColors.TextMuted,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp,
+                            color = AimColors.BlueDark,
                             modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
                     items(state.items, key = { it.number }) { item ->
                         TicketRow(item, onEdit = { onEdit(item.number) }, onDelete = { onDelete(item.number) })
                     }
+                    item { Disclaimer(Modifier.padding(top = 8.dp)) }
                 }
             }
         }
@@ -96,7 +101,7 @@ private fun Header(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(AimColors.Ink)
+            .background(AimColors.Blue)
             .statusBarsPadding()
             .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -105,27 +110,27 @@ private fun Header(
             Text(
                 APP_NAME,
                 style = MaterialTheme.typography.titleLarge,
-                fontSize = 26.sp,
-                color = AimColors.Paper,
+                fontSize = 24.sp,
+                color = Color.White,
                 modifier = Modifier.weight(1f),
             )
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (state.checking) {
-                    CircularProgressIndicator(Modifier.size(22.dp), color = AimColors.Paper, strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
                 } else {
                     IconButton(onClick = onCheckNow) {
-                        Icon(AimIcons.Refresh, contentDescription = "Comprobar ahora", tint = AimColors.Paper)
+                        Icon(AimIcons.Refresh, contentDescription = "Comprobar ahora", tint = Color.White)
                     }
                 }
             }
         }
         Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Total("Jugado", state.totalPlayed, highlighted = false, modifier = Modifier.weight(1f))
-            Total("Ganado", state.totalWon, highlighted = true, modifier = Modifier.weight(1f))
+            Total("JUGADO", state.totalPlayed, highlighted = false, modifier = Modifier.weight(1f))
+            Total("GANADO", state.totalWon, highlighted = true, modifier = Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.live) Box(Modifier.size(8.dp).background(AimColors.Live, CircleShape))
-            Text(state.status, fontSize = 13.sp, color = AimColors.OnInkMuted)
+            Text(state.status, fontSize = 13.sp, color = AimColors.OnBlueMuted)
         }
     }
 }
@@ -137,14 +142,15 @@ private fun Total(
     highlighted: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val background = if (highlighted) AimColors.Gold else AimColors.Paper.copy(alpha = 0.08f)
-    val content = if (highlighted) AimColors.OnGold else AimColors.Paper
-    Column(modifier.background(background, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+    val background = if (highlighted) AimColors.Orange else Color.White
+    val content = if (highlighted) AimColors.OnOrange else AimColors.BlueDark
+    Column(modifier.background(background, RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Text(
             label,
             fontSize = 12.sp,
-            color = if (highlighted) content else AimColors.OnInkMuted,
-            fontWeight = FontWeight.SemiBold,
+            color = if (highlighted) content else AimColors.TextMuted,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp,
         )
         Text(value, fontFamily = NumberFamily, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = content)
     }
@@ -157,7 +163,7 @@ private fun TicketRow(
     onDelete: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, AimColors.Border),
     ) {
@@ -173,7 +179,7 @@ private fun TicketRow(
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp,
-                        color = AimColors.Ink,
+                        color = AimColors.Blue,
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -197,8 +203,8 @@ private fun TicketRow(
 
 @Composable
 private fun PrizeChip(item: TicketItem) {
-    val background = if (item.won) AimColors.Gold else AimColors.ChipNeutral
-    val color = if (item.won) AimColors.OnGold else AimColors.TextMuted
+    val background = if (item.won) AimColors.Orange else AimColors.Panel
+    val color = if (item.won) AimColors.OnOrange else AimColors.TextMuted
     Text(
         item.prize,
         fontSize = 13.sp,
@@ -206,7 +212,7 @@ private fun PrizeChip(item: TicketItem) {
         color = color,
         modifier =
             Modifier
-                .background(background, RoundedCornerShape(50))
+                .background(background, RoundedCornerShape(4.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
                 .semantics { contentDescription = item.prize },
     )
@@ -220,21 +226,21 @@ private fun EmptyState(onAdd: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(120.dp).background(AimColors.Gold.copy(alpha = 0.3f), CircleShape),
+            Modifier.size(120.dp).background(AimColors.Border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(68.dp).background(AimColors.Gold, CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(68.dp).background(AimColors.Orange, CircleShape), contentAlignment = Alignment.Center) {
                 Text(
                     "22",
                     fontFamily = NumberFamily,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AimColors.Ink,
+                    color = AimColors.OnOrange,
                 )
             }
         }
         Spacer(Modifier.size(16.dp))
-        Text("Aún no tienes números", style = MaterialTheme.typography.headlineSmall, color = AimColors.Ink)
+        Text("Aún no tienes números", style = MaterialTheme.typography.headlineSmall, color = AimColors.BlueDark)
         Spacer(Modifier.size(12.dp))
         Text(
             "Añade tus décimos y participaciones. Los comprobamos cada pocos minutos y te avisamos si toca.",
@@ -246,8 +252,24 @@ private fun EmptyState(onAdd: () -> Unit) {
         Spacer(Modifier.size(20.dp))
         androidx.compose.material3.Button(
             onClick = onAdd,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = AimColors.Orange, contentColor = AimColors.OnOrange),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-        ) { Text("Añadir mi primer número", fontWeight = FontWeight.SemiBold) }
+        ) { Text("AÑADIR MI PRIMER NÚMERO", fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.size(32.dp))
+        Disclaimer()
     }
+}
+
+/** The app looks like the lottery's website, so it says in plain words that it is not the official one. */
+@Composable
+private fun Disclaimer(modifier: Modifier = Modifier) {
+    Text(
+        "App no oficial, sin relación con Loterías y Apuestas del Estado. Comprueba siempre tus décimos en los canales oficiales.",
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        color = AimColors.TextMuted,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth(),
+    )
 }

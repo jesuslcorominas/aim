@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,9 +79,9 @@ fun TicketFormSheet(
             Text(
                 if (form.originalNumber == null) "Añadir número" else "Editar ${form.originalNumber}",
                 fontFamily = NumberFamily,
-                fontSize = 24.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = AimColors.Ink,
+                color = AimColors.BlueDark,
             )
             OutlinedTextField(
                 value = number,
@@ -96,7 +97,7 @@ fun TicketFormSheet(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 8.sp,
                         textAlign = TextAlign.Center,
-                        color = AimColors.Ink,
+                        color = AimColors.Blue,
                     ),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -117,8 +118,8 @@ fun TicketFormSheet(
                         label = { Text(label) },
                         colors =
                             FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AimColors.Ink,
-                                selectedLabelColor = AimColors.Paper,
+                                selectedContainerColor = AimColors.Blue,
+                                selectedLabelColor = Color.White,
                             ),
                     )
                 }
@@ -128,16 +129,21 @@ fun TicketFormSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f).height(52.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(8.dp),
                 ) {
-                    Text("Cancelar")
+                    Text("CANCELAR", fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = onSave,
                     modifier = Modifier.weight(1f).height(52.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = AimColors.Orange,
+                            contentColor = AimColors.OnOrange,
+                        ),
                 ) {
-                    Text("Guardar", fontWeight = FontWeight.SemiBold)
+                    Text("GUARDAR", fontWeight = FontWeight.Bold)
                 }
             }
             if (form.originalNumber == null) {
