@@ -1,7 +1,7 @@
 # Escaneo de boletos
 
-El botón de la cámara (cabecera y estado vacío) lee los números de una foto del décimo o de la
-papeleta. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
+El botón «AÑADIR» ofrece hacer una foto del décimo o de la papeleta, elegirla de la galería o
+escribir el número a mano; con foto, la app lee los números. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
 
 ## Cómo funciona
 
@@ -17,7 +17,8 @@ papeleta. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
    línea la letra pequeña de encima y de debajo.
 3. **Interpretación**: `TicketTextParser` (`core`, con tests) decide el tipo y saca números e importes.
 4. **Revisión**: hoja «Revisa el boleto» con cada número y lo que juegas, editables. No se guarda
-   nada sin que el usuario lo confirme; un número que ya estaba suma lo jugado.
+   nada sin que el usuario lo confirme; un número que ya estaba suma lo jugado, y la fila lo avisa
+   (`DuplicateHint`) sin bloquear.
 
 ## Reglas del lector
 

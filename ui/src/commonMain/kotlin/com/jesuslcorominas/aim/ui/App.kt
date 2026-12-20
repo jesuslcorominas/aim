@@ -7,9 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jesuslcorominas.aim.ui.scan.AddSourceSheet
 import com.jesuslcorominas.aim.ui.scan.MessageDialog
 import com.jesuslcorominas.aim.ui.scan.ScanReviewSheet
-import com.jesuslcorominas.aim.ui.scan.ScanSourceDialog
 import com.jesuslcorominas.aim.ui.scan.ScanningDialog
 import com.jesuslcorominas.aim.ui.scan.rememberTicketScanner
 import com.jesuslcorominas.aim.ui.theme.AimTheme
@@ -33,19 +33,24 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         TicketsScreen(
             state = state,
             onCheckNow = viewModel::checkNow,
-            onAdd = viewModel::onAddClick,
-            onScan = { choosingSource = true },
+            onAdd = { choosingSource = true },
             onEdit = viewModel::onEditClick,
             onDelete = viewModel::onDeleteClick,
         )
         state.form?.let { form ->
-            TicketFormSheet(form, viewModel::onFormChange, viewModel::onFormSave, viewModel::onFormDismiss)
+            TicketFormSheet(
+                form,
+                state.playedByNumber,
+                viewModel::onFormChange,
+                viewModel::onFormSave,
+                viewModel::onFormDismiss,
+            )
         }
         state.pendingDelete?.let { number ->
             DeleteTicketDialog(number, viewModel::onDeleteConfirm, viewModel::onDeleteDismiss)
         }
         if (choosingSource) {
-            ScanSourceDialog(
+            AddSourceSheet(
                 canTakePhoto = scanner.canTakePhoto,
                 onTakePhoto = {
                     choosingSource = false
@@ -55,12 +60,16 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
                     choosingSource = false
                     scanner.pickImage()
                 },
+                onManual = {
+                    choosingSource = false
+                    viewModel.onAddClick()
+                },
                 onDismiss = { choosingSource = false },
             )
         }
         if (state.scanning) ScanningDialog()
         state.scanReview?.let { review ->
-            ScanReviewSheet(review, viewModel::onScanConfirm, viewModel::onScanDismiss)
+            ScanReviewSheet(review, state.playedByNumber, viewModel::onScanConfirm, viewModel::onScanDismiss)
         }
         state.message?.let { MessageDialog(it, viewModel::onMessageShown) }
     }
