@@ -14,7 +14,10 @@ iosApp ─────┴─> ui ──> data ──> core
 - `repository/`: interfaces que implementan otras capas: `TicketRepository` (estado persistente),
   `LotteryRepository` (resultados) y `PrizeNotifier` (notificación local).
 - `usecase/`: `AddTicketUseCase` (si el número ya existe suma el importe), `EditTicketUseCase`,
-  `DeleteTicketUseCase` y `CheckTicketsUseCase`.
+  `DeleteTicketUseCase` y `CheckTicketsUseCase`; `DrawCalendar` (año del sorteo e inicio, 22 de
+  diciembre a las 9:00 de Madrid).
+- `scan/`: `TicketTextParser` (números e importes del texto de una foto) y `TextLines` (junta en
+  líneas los trozos que da el OCR); ver [escaneo-de-boletos.md](escaneo-de-boletos.md).
 
 `CheckTicketsUseCase` pide los resultados de todos los números de una vez, guarda el premio por
 décimo de cada uno y decide qué notificar: un número con premio se notifica si su premio (para lo
@@ -37,5 +40,7 @@ retención del 20 % por encima de 40.000 € por décimo).
 
 - `tickets/`: `TicketsViewModel` (estado de pantalla, bucle de comprobación cada 5 minutos mientras la
   pantalla está visible), `TicketsUiMapper` (textos en español), pantallas Compose.
+- `scan/`: `rememberTicketScanner` (`expect`: ML Kit en Android, Vision en iOS), `ScanReviewMapper`
+  y la hoja de revisión.
 - `di/`: módulo Koin común; cada plataforma aporta `Settings` y `PrizeNotifier`.
 - `androidMain`/`iosMain`: notificadores locales y puntos de entrada (`AimIos` para Swift).

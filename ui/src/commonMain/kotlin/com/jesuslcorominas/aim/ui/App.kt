@@ -2,8 +2,16 @@ package com.jesuslcorominas.aim.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jesuslcorominas.aim.ui.scan.MessageDialog
+import com.jesuslcorominas.aim.ui.scan.ScanReviewSheet
+import com.jesuslcorominas.aim.ui.scan.ScanSourceDialog
+import com.jesuslcorominas.aim.ui.scan.ScanningDialog
+import com.jesuslcorominas.aim.ui.scan.rememberTicketScanner
 import com.jesuslcorominas.aim.ui.theme.AimTheme
 import com.jesuslcorominas.aim.ui.tickets.DeleteTicketDialog
 import com.jesuslcorominas.aim.ui.tickets.TicketFormSheet
@@ -19,11 +27,14 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         viewModel.onResume()
         onPauseOrDispose { viewModel.onPause() }
     }
+    val scanner = rememberTicketScanner(viewModel::onScanEvent)
+    var choosingSource by remember { mutableStateOf(false) }
     AimTheme {
         TicketsScreen(
             state = state,
             onCheckNow = viewModel::checkNow,
             onAdd = viewModel::onAddClick,
+            onScan = { choosingSource = true },
             onEdit = viewModel::onEditClick,
             onDelete = viewModel::onDeleteClick,
         )
@@ -33,5 +44,24 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         state.pendingDelete?.let { number ->
             DeleteTicketDialog(number, viewModel::onDeleteConfirm, viewModel::onDeleteDismiss)
         }
+        if (choosingSource) {
+            ScanSourceDialog(
+                canTakePhoto = scanner.canTakePhoto,
+                onTakePhoto = {
+                    choosingSource = false
+                    scanner.takePhoto()
+                },
+                onPickImage = {
+                    choosingSource = false
+                    scanner.pickImage()
+                },
+                onDismiss = { choosingSource = false },
+            )
+        }
+        if (state.scanning) ScanningDialog()
+        state.scanReview?.let { review ->
+            ScanReviewSheet(review, viewModel::onScanConfirm, viewModel::onScanDismiss)
+        }
+        state.message?.let { MessageDialog(it, viewModel::onMessageShown) }
     }
 }

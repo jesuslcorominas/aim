@@ -3,6 +3,7 @@ package com.jesuslcorominas.aim.ui.tickets
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jesuslcorominas.aim.core.repository.TicketRepository
+import com.jesuslcorominas.aim.core.scan.TicketTextParser
 import com.jesuslcorominas.aim.core.usecase.AddTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
 import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
@@ -10,6 +11,10 @@ import com.jesuslcorominas.aim.core.usecase.DrawCalendar
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.TicketError
 import com.jesuslcorominas.aim.core.util.Money
+import com.jesuslcorominas.aim.core.util.TicketNumber
+import com.jesuslcorominas.aim.ui.scan.ScanEvent
+import com.jesuslcorominas.aim.ui.scan.ScanReviewMapper
+import com.jesuslcorominas.aim.ui.scan.ScanRow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +49,9 @@ class TicketsViewModel(
                 checking = ui.checking,
                 form = ui.form,
                 pendingDelete = ui.pendingDelete,
+                scanning = ui.scanning,
+                scanReview = ui.scanReview,
+                message = ui.message,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, TicketsUiState())
 
@@ -126,6 +134,53 @@ class TicketsViewModel(
                 }
             // A new number is checked straight away instead of waiting for the next round.
             if (error == null) check()
+        }
+    }
+
+    private var scans = 0
+
+    fun onScanEvent(event: ScanEvent) {
+        local.value =
+            when (event) {
+                ScanEvent.Reading -> local.value.copy(scanning = true)
+                ScanEvent.Cancelled -> local.value.copy(scanning = false)
+                ScanEvent.Failed -> local.value.copy(scanning = false, message = ScanReviewMapper.READ_FAILED)
+                is ScanEvent.Text ->
+                    local.value.copy(
+                        scanning = false,
+                        scanReview = ScanReviewMapper.map(++scans, TicketTextParser.parse(event.lines)),
+                    )
+            }
+    }
+
+    fun onMessageShown() {
+        local.value = local.value.copy(message = null)
+    }
+
+    fun onScanDismiss() {
+        local.value = local.value.copy(scanReview = null)
+    }
+
+    /** Saves every row, or none if any is wrong; a number already in the list adds the amount. */
+    fun onScanConfirm(rows: List<ScanRow>) {
+        val review = local.value.scanReview ?: return
+        val errors =
+            rows
+                .mapIndexedNotNull { index, row ->
+                    when {
+                        !TicketNumber.isValid(row.number) -> index to TicketsUiMapper.error(TicketError.INVALID_NUMBER)
+                        Money.parse(row.amount) == null -> index to TicketsUiMapper.error(TicketError.INVALID_AMOUNT)
+                        else -> null
+                    }
+                }.toMap()
+        if (errors.isNotEmpty() || rows.isEmpty()) {
+            local.value = local.value.copy(scanReview = review.copy(rows = rows, errors = errors))
+            return
+        }
+        viewModelScope.launch {
+            rows.forEach { row -> addTicket(row.number, Money.parse(row.amount) ?: return@forEach) }
+            local.value = local.value.copy(scanReview = null)
+            check()
         }
     }
 

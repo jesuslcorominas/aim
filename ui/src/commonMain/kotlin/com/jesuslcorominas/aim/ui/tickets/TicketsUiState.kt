@@ -1,5 +1,7 @@
 package com.jesuslcorominas.aim.ui.tickets
 
+import com.jesuslcorominas.aim.ui.scan.ScanReview
+
 /** What the list screen shows. Texts are already formatted. */
 data class TicketsUiState(
     val items: List<TicketItem> = emptyList(),
@@ -10,6 +12,11 @@ data class TicketsUiState(
     val checking: Boolean = false,
     val form: TicketForm? = null,
     val pendingDelete: String? = null,
+    /** Reading the text of a photo. */
+    val scanning: Boolean = false,
+    val scanReview: ScanReview? = null,
+    /** A one-off message (a photo that could not be read). */
+    val message: String? = null,
 )
 
 data class TicketItem(

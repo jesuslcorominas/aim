@@ -11,6 +11,8 @@ import com.jesuslcorominas.aim.core.usecase.AddTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
 import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
+import com.jesuslcorominas.aim.ui.scan.ScanEvent
+import com.jesuslcorominas.aim.ui.scan.ScanRow
 import com.jesuslcorominas.aim.ui.tickets.TicketForm
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +29,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -198,5 +202,69 @@ class TicketsViewModelTest {
             advanceUntilIdle()
             assertEquals(3, lottery.calls)
             vm.onPause()
+        }
+
+    @Test
+    fun scannedParticipationIsReviewedThenSaved() =
+        runTest(dispatcher) {
+            val vm = viewModel(AppState(listOf(Ticket("12345", 2_000))))
+            vm.onScanEvent(ScanEvent.Reading)
+            runCurrent()
+            assertTrue(vm.state.value.scanning)
+
+            vm.onScanEvent(
+                ScanEvent.Text(
+                    listOf("PARTICIPACIÓN", "NÚMEROS 12345 - 67890", "JUEGA 2 € EN CADA NÚMERO", "DONATIVO 0,50 €"),
+                ),
+            )
+            runCurrent()
+            val review = assertNotNull(vm.state.value.scanReview)
+            assertEquals(false, vm.state.value.scanning)
+            assertEquals("Participación", review.title)
+            assertEquals(listOf(ScanRow("12345", "2"), ScanRow("67890", "2")), review.rows)
+            assertTrue(review.notes.any { "Donativo de 0,50 €" in it })
+
+            vm.onScanConfirm(review.rows)
+            advanceUntilIdle()
+            assertNull(vm.state.value.scanReview)
+            // 12345 was already there: the amounts add up.
+            assertEquals(
+                listOf("12345" to 2_200L, "67890" to 200L),
+                repo.state.value.tickets
+                    .map { it.number to it.amountCents },
+            )
+        }
+
+    @Test
+    fun aWrongRowKeepsTheReviewOpenAndSavesNothing() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.onScanEvent(ScanEvent.Text(listOf("nada legible")))
+            runCurrent()
+            val review = assertNotNull(vm.state.value.scanReview)
+            assertEquals(listOf(ScanRow("", "")), review.rows)
+
+            vm.onScanConfirm(listOf(ScanRow("07834", "20"), ScanRow("123", "20"), ScanRow("11111", "")))
+            advanceUntilIdle()
+            val errors = assertNotNull(vm.state.value.scanReview).errors
+            assertEquals(setOf(1, 2), errors.keys)
+            assertTrue(
+                repo.state.value.tickets
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun aPhotoThatCannotBeReadShowsAMessage() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.onScanEvent(ScanEvent.Reading)
+            vm.onScanEvent(ScanEvent.Failed)
+            runCurrent()
+            assertEquals(false, vm.state.value.scanning)
+            assertNotNull(vm.state.value.message)
+            vm.onMessageShown()
+            runCurrent()
+            assertNull(vm.state.value.message)
         }
 }

@@ -51,6 +51,9 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.koin.android)
             implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.activity.compose)
+            // Bundled Latin model: works offline, without downloading it through Play services.
+            implementation(libs.mlkit.text.recognition)
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
