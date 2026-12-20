@@ -11,8 +11,9 @@ data class TextBox(
 
 /**
  * Puts the recognised pieces back into printed lines. OCR returns a number and its amount as separate
- * pieces when they are far apart ("Nº 67890 ......... 2 €"); pieces whose vertical centres fall within
- * half a line of each other are one line, read left to right.
+ * pieces when they are far apart ("Nº 67890 ......... 2 €"). A piece joins a line when its vertical centre
+ * is within half the height of the smaller of it and the line's first piece: a huge printed number must
+ * not swallow the small print above and below it.
  */
 object TextLines {
     fun merge(boxes: List<TextBox>): List<String> {
@@ -22,7 +23,8 @@ object TextLines {
             .sortedBy { it.centre() }
             .forEach { box ->
                 val line = lines.lastOrNull()
-                if (line != null && box.centre() - line.last().centre() <= line.height() / 2) {
+                val anchor = line?.first()
+                if (anchor != null && box.centre() - anchor.centre() <= minOf(box.height(), anchor.height()) / 2) {
                     line += box
                 } else {
                     lines += mutableListOf(box)
@@ -33,5 +35,5 @@ object TextLines {
 
     private fun TextBox.centre() = (top + bottom) / 2
 
-    private fun List<TextBox>.height() = maxOf { it.bottom - it.top }
+    private fun TextBox.height() = bottom - top
 }

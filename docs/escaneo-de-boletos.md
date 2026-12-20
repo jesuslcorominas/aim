@@ -12,7 +12,9 @@ papeleta. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
      (`NSCameraUsageDescription`).
 2. **Texto**: ML Kit Text Recognition con el modelo latino incluido en la app (Android) y Vision
    `VNRecognizeTextRequest` sin corrección de idioma (iOS). `TextLines` (`core`) vuelve a juntar en
-   una línea los trozos que están a la misma altura, para que «Nº 67890 …… 2 €» llegue junto.
+   una línea los trozos que están a la misma altura, para que «Nº 67890 …… 2 €» llegue junto. La
+   tolerancia es media altura del trozo más bajo: el número gigante de una papeleta no arrastra a su
+   línea la letra pequeña de encima y de debajo.
 3. **Interpretación**: `TicketTextParser` (`core`, con tests) decide el tipo y saca números e importes.
 4. **Revisión**: hoja «Revisa el boleto» con cada número y lo que juegas, editables. No se guarda
    nada sin que el usuario lo confirme; un número que ya estaba suma lo jugado.
@@ -28,7 +30,8 @@ papeleta. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
 | «Juega X €» con un solo número | X € |
 | «Juega X €» con varios números y sin reparto | Importe en blanco y aviso «Juegas X € en total: indica cuánto va a cada número» |
 | Número e importe en la misma línea | Ese importe para ese número |
-| Solo «Precio» y «Donativo» | Jugado = precio − donativo |
+| Importe en letra («DOS EUROS CON CINCUENTA CÉNTIMOS»), también en la línea siguiente a «juega» | 2,50 € |
+| Solo «Precio» (o «Total») y «Donativo» | Jugado = precio − donativo |
 | «Donativo X €» | Se muestra y **no** cuenta como jugado |
 
 Un número son 5 cifras que no tocan otras cifras (los códigos de barras y series largas no cuentan);
@@ -36,9 +39,16 @@ también «0 7 8 3 4» y una O leída entre cifras. Se descartan las líneas con
 CIF o NIF, y las cifras seguidas de «€». Si alguna línea dice «Nº» o «Número», solo cuentan los
 números de esas líneas.
 
+- **Número en letra** («CUATRO CUATRO CUATRO SIETE SEIS»): si aparece, manda sobre las cifras. Las
+  cifras grandes de las papeletas salen a menudo con huecos al azar («444 76»).
+- **Cifras con huecos raros**: una línea que solo tiene cifras y espacios, 5 cifras en total, es un
+  número.
+- **Número de serie de la papeleta** («Nº Participación», «Papeleta Nº», «Nº de talonario»): el
+  número de esa línea o de la siguiente no es del sorteo.
+
 ## Pendiente de comprobar
 
-El lector está probado con textos escritos a mano y con imágenes de prueba generadas (no copias de
-boletos reales). Cada asociación imprime sus papeletas a su manera: antes de dar el lector por bueno
-hay que probarlo con fotos reales de papeletas y de un décimo, y añadir sus textos como casos de
-`TicketTextParserTest`.
+El lector está probado con textos escritos a mano, con imágenes de prueba generadas y con la foto de
+una papeleta real de club (su texto está en `TicketTextParserTest` y sus posiciones en
+`TextLinesTest`, con el nombre del club cambiado). Cada asociación imprime sus papeletas a su manera:
+falta probarlo con más papeletas reales y con un décimo, y añadir sus textos como casos de test.

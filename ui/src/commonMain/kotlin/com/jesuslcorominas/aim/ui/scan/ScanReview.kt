@@ -30,10 +30,10 @@ object ScanReviewMapper {
     ): ScanReview {
         val title =
             when (result.kind) {
-                TicketKind.DECIMO -> "Décimo"
-                TicketKind.BILLETE -> "Billete"
-                TicketKind.PARTICIPACION -> "Participación"
-                TicketKind.UNKNOWN -> "Boleto"
+                TicketKind.DECIMO -> "Revisa el boleto · Décimo"
+                TicketKind.BILLETE -> "Revisa el boleto · Billete"
+                TicketKind.PARTICIPACION -> "Revisa el boleto · Participación"
+                TicketKind.UNKNOWN -> "Revisa el boleto"
             }
         val notes =
             buildList {

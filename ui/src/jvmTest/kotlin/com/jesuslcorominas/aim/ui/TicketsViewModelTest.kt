@@ -220,7 +220,7 @@ class TicketsViewModelTest {
             runCurrent()
             val review = assertNotNull(vm.state.value.scanReview)
             assertEquals(false, vm.state.value.scanning)
-            assertEquals("Participación", review.title)
+            assertEquals("Revisa el boleto · Participación", review.title)
             assertEquals(listOf(ScanRow("12345", "2"), ScanRow("67890", "2")), review.rows)
             assertTrue(review.notes.any { "Donativo de 0,50 €" in it })
 

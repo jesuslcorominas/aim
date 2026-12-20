@@ -122,7 +122,7 @@ fun ScanReviewSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "Revisa el boleto · ${review.title}",
+                review.title,
                 fontFamily = NumberFamily,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,

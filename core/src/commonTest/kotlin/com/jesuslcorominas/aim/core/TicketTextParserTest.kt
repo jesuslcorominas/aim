@@ -7,7 +7,8 @@ import com.jesuslcorominas.aim.core.scan.TicketTextParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-// The texts imitate what OCR returns from tickets; they are written by hand, not taken from real photos.
+// The texts imitate what OCR returns from tickets. Most are written by hand; the ones named "real" are what
+// ML Kit read from a photo of a real papeleta, with the association's name changed.
 class TicketTextParserTest {
     private fun parse(text: String) = TicketTextParser.parse(text.trimIndent().lines())
 
@@ -162,5 +163,71 @@ class TicketTextParserTest {
     @Test
     fun nothingReadGivesNoNumbers() {
         assertEquals(ScanResult(TicketKind.UNKNOWN, emptyList()), parse("hola\nmundo"))
+    }
+
+    @Test
+    fun realPapeletaWithSpelledNumberAmountInWordsAndSerial() {
+        val result =
+            parse(
+                """
+                LOTERIA NACIONAL
+                C D SORTEO EXTRAORDINARI0 DE NAVIDAD
+                444 76
+                COLEGIO DE EJEMPLO
+                CUATRO CUATRO CUATRO SIETE SEIS
+                El portador de la presente participación juega
+                DOS Euros con CINCUENTA Centimos en el número arriba indicado
+                para el sorteo que se celebrarå el 22 de Diciembre de 2026
+                Depositario:
+                EI Club
+                Club Deportivo Ejemplo N° Participación
+                La Ejemplar 02018
+                DONATIVO: 0,50 € TOTAL: 3,00 €
+                Caduca a los tres meses
+                Toda participación rota, deteriorada, sin numerar o enmendada será nula
+                """,
+            )
+
+        assertEquals(
+            ScanResult(TicketKind.PARTICIPACION, listOf(ScannedNumber("44476", 250)), donationCents = 50),
+            result,
+        )
+    }
+
+    @Test
+    fun serialOnTheLineBelowItsLabelIsNotANumberOfTheDraw() {
+        val result =
+            parse(
+                """
+                PARTICIPACIÓN
+                45121
+                Nº PARTICIPACIÓN
+                02018
+                JUEGA 5 €
+                """,
+            )
+
+        assertEquals(listOf(ScannedNumber("45121", 500)), result.numbers)
+    }
+
+    @Test
+    fun numberSplitAtRandomByOcrIsRead() {
+        val result =
+            parse(
+                """
+                PARTICIPACIÓN
+                444 76
+                PRECIO 3 € DONATIVO 0,50 €
+                """,
+            )
+
+        assertEquals(listOf(ScannedNumber("44476", 250)), result.numbers)
+    }
+
+    @Test
+    fun totalMinusDonationIsPlayed() {
+        val result = parse("NÚMERO 12345\nDONATIVO: 1 € TOTAL: 6 €")
+
+        assertEquals(listOf(ScannedNumber("12345", 500)), result.numbers)
     }
 }
