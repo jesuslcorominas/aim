@@ -13,6 +13,7 @@ import com.jesuslcorominas.aim.ui.scan.ScanReviewSheet
 import com.jesuslcorominas.aim.ui.scan.ScanningDialog
 import com.jesuslcorominas.aim.ui.scan.rememberTicketScanner
 import com.jesuslcorominas.aim.ui.theme.AimTheme
+import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.DeleteTicketDialog
 import com.jesuslcorominas.aim.ui.tickets.TicketFormSheet
 import com.jesuslcorominas.aim.ui.tickets.TicketsScreen
@@ -33,7 +34,19 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         TicketsScreen(
             state = state,
             onCheckNow = viewModel::checkNow,
-            onAdd = { choosingSource = true },
+            onAdd = {
+                when (state.addSource) {
+                    null -> choosingSource = true
+                    // A kept photo on a device without camera: ask instead.
+                    AddSource.PHOTO -> if (scanner.canTakePhoto) scanner.takePhoto() else choosingSource = true
+                    AddSource.GALLERY -> scanner.pickImage()
+                    AddSource.MANUAL -> viewModel.onAddClick()
+                }
+            },
+            onUnlockAddSource = {
+                viewModel.onAddSourceForgotten()
+                choosingSource = true
+            },
             onEdit = viewModel::onEditClick,
             onDelete = viewModel::onDeleteClick,
         )
@@ -52,17 +65,15 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         if (choosingSource) {
             AddSourceSheet(
                 canTakePhoto = scanner.canTakePhoto,
-                onTakePhoto = {
+                remembered = state.addSource,
+                onChoose = { source, remember ->
                     choosingSource = false
-                    scanner.takePhoto()
-                },
-                onPickImage = {
-                    choosingSource = false
-                    scanner.pickImage()
-                },
-                onManual = {
-                    choosingSource = false
-                    viewModel.onAddClick()
+                    viewModel.onAddSourceChosen(source, remember)
+                    when (source) {
+                        AddSource.PHOTO -> scanner.takePhoto()
+                        AddSource.GALLERY -> scanner.pickImage()
+                        AddSource.MANUAL -> viewModel.onAddClick()
+                    }
                 },
                 onDismiss = { choosingSource = false },
             )

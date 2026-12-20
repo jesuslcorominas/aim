@@ -5,6 +5,7 @@ import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
 import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
 import com.jesuslcorominas.aim.data.DataFactory
+import com.jesuslcorominas.aim.ui.tickets.AddSourceStore
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -22,7 +23,8 @@ val commonModule =
         factory { DeleteTicketUseCase(get()) }
         // Single: its lock keeps the foreground loop and the background job from checking at once.
         single { CheckTicketsUseCase(get(), get(), get()) }
-        viewModel { TicketsViewModel(get(), get(), get(), get(), get()) }
+        single { AddSourceStore(get()) }
+        viewModel { TicketsViewModel(get(), get(), get(), get(), get(), get()) }
     }
 
 fun initKoin(

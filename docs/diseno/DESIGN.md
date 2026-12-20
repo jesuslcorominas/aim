@@ -40,6 +40,9 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
 2. **Añadir**: el botón «AÑADIR» (y «AÑADIR MI PRIMER NÚMERO» en el estado vacío) abre la hoja
    «Añadir número» con tres opciones: «HACER FOTO DEL BOLETO», «ELEGIR FOTO DE LA GALERÍA» y
    «ESCRIBIRLO A MANO». La foto está donde se busca para añadir, no escondida en la cabecera.
+   Debajo, la casilla «Usar siempre esta forma»: marcada, la opción elegida queda fijada, el botón
+   dice cuál es («AÑADIR CON FOTO», «AÑADIR DE GALERÍA», «AÑADIR A MANO») y un toque va directo.
+   Una pulsación larga en el botón la olvida y vuelve a mostrar las opciones. Se guarda en el móvil.
    **Añadir / editar a mano**: hoja inferior con el número (5 cifras, teclado numérico, con el foco
    puesto al añadir), la cantidad y atajos 5 €, 10 €, 20 € (décimo) y 200 € (billete). Si el número
    ya existe se suma lo jugado, y mientras se escribe un aviso (panel azul claro, sin bloquear) lo

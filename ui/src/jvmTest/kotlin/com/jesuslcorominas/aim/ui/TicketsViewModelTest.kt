@@ -13,8 +13,11 @@ import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
 import com.jesuslcorominas.aim.ui.scan.ScanEvent
 import com.jesuslcorominas.aim.ui.scan.ScanRow
+import com.jesuslcorominas.aim.ui.tickets.AddSource
+import com.jesuslcorominas.aim.ui.tickets.AddSourceStore
 import com.jesuslcorominas.aim.ui.tickets.TicketForm
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
+import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +42,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class TicketsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val settings = MapSettings()
 
     private class Repo(
         initial: AppState = AppState(),
@@ -95,6 +99,7 @@ class TicketsViewModelTest {
             EditTicketUseCase(repo),
             DeleteTicketUseCase(repo),
             check,
+            AddSourceStore(settings),
             clock,
         )
     }
@@ -266,5 +271,27 @@ class TicketsViewModelTest {
             vm.onMessageShown()
             runCurrent()
             assertNull(vm.state.value.message)
+        }
+
+    @Test
+    fun aKeptWayOfAddingIsRememberedUntilTheUserAsksAgain() =
+        runTest(dispatcher) {
+            val first = viewModel()
+            assertEquals(null, first.state.value.addSource)
+
+            first.onAddSourceChosen(AddSource.PHOTO, remember = true)
+            runCurrent()
+            assertEquals(AddSource.PHOTO, first.state.value.addSource)
+            // Kept on the device: a new screen starts with it.
+            assertEquals(AddSource.PHOTO, viewModel().state.value.addSource)
+
+            val second = viewModel()
+            second.onAddSourceForgotten()
+            runCurrent()
+            assertEquals(null, second.state.value.addSource)
+            second.onAddSourceChosen(AddSource.MANUAL, remember = false)
+            runCurrent()
+            assertEquals(null, second.state.value.addSource)
+            assertEquals(null, viewModel().state.value.addSource)
         }
 }

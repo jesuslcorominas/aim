@@ -17,6 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,8 +30,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +48,7 @@ import androidx.compose.ui.window.Dialog
 import com.jesuslcorominas.aim.ui.theme.AimColors
 import com.jesuslcorominas.aim.ui.theme.AimIcons
 import com.jesuslcorominas.aim.ui.theme.NumberFamily
+import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.DuplicateHint
 import com.jesuslcorominas.aim.ui.tickets.HintText
 
@@ -54,11 +60,11 @@ import com.jesuslcorominas.aim.ui.tickets.HintText
 @Composable
 fun AddSourceSheet(
     canTakePhoto: Boolean,
-    onTakePhoto: () -> Unit,
-    onPickImage: () -> Unit,
-    onManual: () -> Unit,
+    remembered: AddSource?,
+    onChoose: (source: AddSource, remember: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var remember by remember { mutableStateOf(remembered != null) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -83,11 +89,36 @@ fun AddSourceSheet(
                     AimIcons.Camera,
                     "HACER FOTO DEL BOLETO",
                     "Décimo o papeleta, de frente y con buena luz",
-                    onTakePhoto,
-                )
+                ) { onChoose(AddSource.PHOTO, remember) }
             }
-            SourceOption(AimIcons.Image, "ELEGIR FOTO DE LA GALERÍA", "Una foto que ya tengas del boleto", onPickImage)
-            SourceOption(AimIcons.Edit, "ESCRIBIRLO A MANO", "El número y cuánto juegas", onManual)
+            SourceOption(
+                AimIcons.Image,
+                "ELEGIR FOTO DE LA GALERÍA",
+                "Una foto que ya tengas del boleto",
+            ) { onChoose(AddSource.GALLERY, remember) }
+            SourceOption(
+                AimIcons.Edit,
+                "ESCRIBIRLO A MANO",
+                "El número y cuánto juegas",
+            ) { onChoose(AddSource.MANUAL, remember) }
+            Row(
+                Modifier.fillMaxWidth().clickable { remember = !remember },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = remember,
+                    onCheckedChange = { remember = it },
+                    colors = CheckboxDefaults.colors(checkedColor = AimColors.Blue),
+                )
+                Column {
+                    Text("Usar siempre esta forma", fontWeight = FontWeight.Bold, color = AimColors.BlueDark)
+                    Text(
+                        "«AÑADIR» irá directo a ella. Para cambiarla, mantén pulsado «AÑADIR».",
+                        fontSize = 13.sp,
+                        color = AimColors.TextMuted,
+                    )
+                }
+            }
             Text(
                 "La foto se lee en tu móvil: no sale de él. Antes de guardar podrás revisar lo leído.",
                 fontSize = 13.sp,

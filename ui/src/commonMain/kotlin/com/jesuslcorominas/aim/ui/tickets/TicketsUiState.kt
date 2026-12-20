@@ -13,6 +13,8 @@ data class TicketsUiState(
     val live: Boolean = false,
     val checking: Boolean = false,
     val form: TicketForm? = null,
+    /** The way of adding the user chose to keep, or null to be asked every time. */
+    val addSource: AddSource? = null,
     val pendingDelete: String? = null,
     /** Reading the text of a photo. */
     val scanning: Boolean = false,
