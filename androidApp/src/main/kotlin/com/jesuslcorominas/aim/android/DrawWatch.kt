@@ -1,0 +1,284 @@
+package com.jesuslcorominas.aim.android
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.jesuslcorominas.aim.core.model.AppState
+import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.repository.TicketRepository
+import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
+import com.jesuslcorominas.aim.core.usecase.DrawCalendar
+import com.jesuslcorominas.aim.core.util.Money
+import com.jesuslcorominas.aim.ui.tickets.TicketsUiMapper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import java.util.concurrent.TimeUnit
+
+/**
+ * Follows the draw from the background: a foreground service (with its ongoing notification) that
+ * checks every 5 minutes from the start of the draw until the official list, so the app does not need
+ * to stay open. It is started when the app is opened during the draw, or at 9:00 on the 22nd by an
+ * exact alarm (when the user allows exact alarms) or by WorkManager (which Doze may delay a little).
+ */
+object DrawWatch : KoinComponent {
+    private const val CHANNEL_ID = "draw-watch"
+    private const val START_CHANNEL_ID = "draw-start"
+    const val NOTIFICATION_ID = 1_000_000
+    private const val START_NOTIFICATION_ID = 1_000_001
+    private const val START_WORK = "draw-start"
+    private const val ALARM_REQUEST = 1
+
+    private val repository: TicketRepository by inject()
+
+    fun createChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "Seguimiento del sorteo", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Aviso fijo mientras la app comprueba tus números durante el sorteo"
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(START_CHANNEL_ID, "Inicio del sorteo", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Aviso a las 9:00 del 22 de diciembre si la app no pudo empezar sola"
+            },
+        )
+    }
+
+    /** Whether the draw is on and there are numbers to follow. */
+    fun isDue(
+        state: AppState,
+        nowEpochMillis: Long = System.currentTimeMillis(),
+    ): Boolean =
+        state.tickets.isNotEmpty() &&
+            DrawCalendar.upcomingDrawStart(nowEpochMillis) == null &&
+            state.drawStatus != DrawStatus.OFFICIAL
+
+    /** From a visible activity: starts the service if the draw is on, or arms its start if it is still to come. */
+    suspend fun onAppVisible(context: Context) {
+        val state = repository.current()
+        if (isDue(state)) start(context) else scheduleStart(context)
+    }
+
+    /** Starts the service. Returns false where Android does not allow it (app in the background). */
+    fun start(context: Context): Boolean =
+        try {
+            ContextCompat.startForegroundService(context, Intent(context, DrawWatchService::class.java))
+            true
+        } catch (e: IllegalStateException) {
+            // ForegroundServiceStartNotAllowedException (API 31+) is an IllegalStateException.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                e !is ForegroundServiceStartNotAllowedException
+            ) {
+                throw e
+            }
+            false
+        }
+
+    /** Arms the start of the service at 9:00 on the 22nd. Nothing to do once the draw has begun. */
+    fun scheduleStart(context: Context) {
+        val now = System.currentTimeMillis()
+        val start = DrawCalendar.upcomingDrawStart(now) ?: return
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, start, alarmIntent(context))
+        }
+        // Backup for when exact alarms are not allowed or the alarm is lost (reboot).
+        val work =
+            OneTimeWorkRequestBuilder<DrawStartWorker>()
+                .setInitialDelay(start - now, TimeUnit.MILLISECONDS)
+                .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(START_WORK, ExistingWorkPolicy.REPLACE, work)
+    }
+
+    /** At 9:00, from the background: starts the service or, if Android refuses, asks the user to open the app. */
+    suspend fun onDrawStart(context: Context) {
+        val state = repository.current()
+        if (!isDue(state)) return
+        if (!start(context)) notifyDrawStarted(context)
+    }
+
+    private fun notifyDrawStarted(context: Context) {
+        if (!canNotify(context)) return
+        val notification =
+            NotificationCompat
+                .Builder(context, START_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.star_on)
+                .setContentTitle("¡Empieza el sorteo!")
+                .setContentText("Toca para seguir tus números en directo.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(openApp(context))
+                .build()
+        @Suppress("MissingPermission") // Checked by canNotify.
+        NotificationManagerCompat.from(context).notify(START_NOTIFICATION_ID, notification)
+    }
+
+    fun ongoing(
+        context: Context,
+        state: AppState,
+    ) = NotificationCompat
+        .Builder(context, CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.star_on)
+        .setContentTitle("Siguiendo el sorteo · ganado ${Money.format(state.tickets.sumOf { it.prizeCents ?: 0 })}")
+        .setContentText(TicketsUiMapper.status(state, System.currentTimeMillis()))
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(openApp(context))
+        .addAction(0, "Detener", stopIntent(context))
+        .build()
+
+    fun canNotify(context: Context) =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun openApp(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    private fun stopIntent(context: Context): PendingIntent =
+        PendingIntent.getService(
+            context,
+            0,
+            Intent(context, DrawWatchService::class.java).setAction(DrawWatchService.ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    private fun alarmIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            ALARM_REQUEST,
+            Intent(context, DrawStartReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+}
+
+/** Checks every 5 minutes while the draw is on; stops itself with the official list. */
+class DrawWatchService :
+    Service(),
+    KoinComponent {
+    private val checkTickets: CheckTicketsUseCase by inject()
+    private val repository: TicketRepository by inject()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var loop: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        if (intent?.action == ACTION_STOP) {
+            stop()
+            return START_NOT_STICKY
+        }
+        // startForeground must come within seconds of startForegroundService, before any I/O.
+        val state = runBlocking { repository.current() }
+        ServiceCompat.startForeground(
+            this,
+            DrawWatch.NOTIFICATION_ID,
+            DrawWatch.ongoing(this, state),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
+        )
+        if (loop?.isActive != true) loop = scope.launch { watch() }
+        return START_NOT_STICKY
+    }
+
+    private suspend fun watch() {
+        while (scope.isActive) {
+            val outcome = checkTickets()
+            val state = repository.current()
+            if (outcome is CheckTicketsUseCase.Outcome.Final || !DrawWatch.isDue(state)) break
+            if (DrawWatch.canNotify(this)) {
+                @Suppress("MissingPermission") // Checked by canNotify.
+                NotificationManagerCompat.from(this).notify(DrawWatch.NOTIFICATION_ID, DrawWatch.ongoing(this, state))
+            }
+            delay(DrawCalendar.CHECK_INTERVAL)
+        }
+        stop()
+    }
+
+    // Android 15 limits dataSync services to 6 hours a day; WorkManager keeps checking after that.
+    override fun onTimeout(
+        startId: Int,
+        fgsType: Int,
+    ) = stop()
+
+    private fun stop() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val ACTION_STOP = "com.jesuslcorominas.aim.STOP_WATCH"
+    }
+}
+
+/** The exact alarm of 9:00 on the 22nd. An exact alarm lets the app start a foreground service. */
+class DrawStartReceiver :
+    BroadcastReceiver(),
+    KoinComponent {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                DrawWatch.onDrawStart(context)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+}
+
+/** Backup of the alarm, scheduled with WorkManager. */
+class DrawStartWorker(
+    context: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        DrawWatch.onDrawStart(applicationContext)
+        return Result.success()
+    }
+}

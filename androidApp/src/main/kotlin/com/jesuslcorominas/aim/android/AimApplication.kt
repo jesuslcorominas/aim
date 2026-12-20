@@ -11,6 +11,8 @@ class AimApplication : Application() {
         super.onCreate()
         initKoin(androidPlatformModule(this)) { androidContext(this@AimApplication) }
         AndroidNotifier.createChannel(this)
+        DrawWatch.createChannels(this)
         CheckScheduler.schedule(this)
+        DrawWatch.scheduleStart(this)
     }
 }

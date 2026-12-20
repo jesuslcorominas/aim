@@ -5,5 +5,4 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
     <color name="blue">#007AC0</color>
-    <color name="orange">#FC8606</color>
 </resources>

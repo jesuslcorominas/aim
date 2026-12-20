@@ -111,8 +111,59 @@ class CheckTicketsUseCaseTest {
 
             check()
             repo.update { s -> s.copy(tickets = s.tickets.map { it.copy(amountCents = 4_000) }) }
+            val outcome = check()
+
+            val expected = listOf(PrizeNotification("07834", 4_000, 4_000))
+            assertEquals(Outcome.Final(expected), outcome)
+            assertEquals(expected, notifier.notified.last())
+            assertEquals(1, lottery.requests.size)
+        }
+
+    @Test
+    fun nothingIsRequestedBeforeTheDraw() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.NOT_STARTED, emptyMap()))
+            val before = Instant.parse("2026-12-22T07:59:00Z")
+            val clock =
+                object : Clock {
+                    override fun now() = before
+                }
+
+            val outcome = CheckTicketsUseCase(repo, lottery, RecordingNotifier(), clock)()
+
+            assertEquals(Outcome.BeforeDraw(Instant.parse("2026-12-22T08:00:00Z").toEpochMilliseconds()), outcome)
+            assertTrue(lottery.requests.isEmpty())
+            assertEquals(AppState(listOf(Ticket("07834", 2_000))), repo.current())
+        }
+
+    @Test
+    fun officialListWithEveryPrizeStopsTheRequests() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.OFFICIAL, emptyMap()))
+            val check = useCase(repo, lottery, RecordingNotifier())
+
             check()
-            assertEquals(PrizeNotification("07834", 4_000, 4_000), notifier.notified.last().single())
+            val outcome = check()
+
+            assertEquals(Outcome.Final(emptyList()), outcome)
+            assertEquals(1, lottery.requests.size)
+        }
+
+    @Test
+    fun aNewNumberAfterTheOfficialListIsStillChecked() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.OFFICIAL, emptyMap()))
+            val check = useCase(repo, lottery, RecordingNotifier())
+
+            check()
+            repo.update { it.copy(tickets = it.tickets + Ticket("11111", 2_000)) }
+            val outcome = check()
+
+            assertIs<Outcome.Checked>(outcome)
+            assertEquals(2, lottery.requests.size)
         }
 
     @Test

@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class TicketsUiMapperTest {
     @Test
@@ -54,6 +55,18 @@ class TicketsUiMapperTest {
             "Lista oficial de premios",
             TicketsUiMapper.status(AppState(drawStatus = DrawStatus.OFFICIAL), now),
         )
+    }
+
+    @Test
+    fun countdownBeforeTheDraw() {
+        fun at(iso: String) = TicketsUiMapper.status(AppState(), Instant.parse(iso).toEpochMilliseconds())
+        val prefix = "El sorteo empieza el 22 de diciembre a las 9:00 · "
+        assertEquals(prefix + "faltan 2 días", at("2026-12-20T07:00:00Z"))
+        assertEquals(prefix + "falta 1 día y 23 h", at("2026-12-20T09:00:00Z"))
+        assertEquals(prefix + "falta 1 día", at("2026-12-21T08:00:00Z"))
+        assertEquals(prefix + "faltan 2 h 30 min", at("2026-12-22T05:30:00Z"))
+        assertEquals(prefix + "faltan 1 min", at("2026-12-22T07:59:30Z"))
+        assertEquals("Aún sin comprobar", at("2026-12-22T08:00:00Z"))
     }
 
     @Test

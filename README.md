@@ -23,7 +23,7 @@ Estado: primera versión, lista para la prueba interna en Google Play. Rama base
 | Red | Ktor 3 (OkHttp en Android, Darwin en iOS) |
 | DI | Koin 4 |
 | Almacenamiento | multiplatform-settings (SharedPreferences / NSUserDefaults) |
-| Segundo plano | WorkManager (Android), Background App Refresh (iOS) |
+| Segundo plano | Servicio en primer plano durante el sorteo y WorkManager (Android), Background App Refresh y aviso a las 9:00 (iOS) |
 | Tests | kotlin-test, coroutines-test, Ktor MockEngine; cobertura con Kover |
 
 No hay backend propio ni notificaciones push: las notificaciones son locales y las lanza la propia
@@ -35,7 +35,7 @@ app tras cada comprobación ([por qué](docs/segundo-plano.md)).
 core/        Modelo y casos de uso. Kotlin puro (sin Compose, Ktor ni APIs de plataforma).
 data/        Fuentes de resultados (SELAE, réplica de RTVE, El País) y almacenamiento local.
 ui/          Pantallas Compose, ViewModel, DI y notificadores de cada plataforma.
-androidApp/  App Android: Activity, Application y el worker de WorkManager.
+androidApp/  App Android: Activity, Application, servicio del sorteo y workers de WorkManager.
 iosApp/      App iOS (SwiftUI + framework AimUi): arranque y tarea de segundo plano.
 ```
 

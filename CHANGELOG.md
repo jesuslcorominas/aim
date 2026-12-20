@@ -6,3 +6,5 @@
 - Comprobación cada 5 minutos contra SELAE, la réplica de RTVE o El País.
 - Notificación local al aparecer un premio o cambiar su importe.
 - Tema visual inspirado en la web de Loterías y Apuestas del Estado, con aviso de app no oficial.
+- No se consulta nada antes del 22 de diciembre a las 9:00; la cabecera muestra la cuenta atrás.
+- Android: servicio en primer plano que sigue el sorteo con la app cerrada. iOS: aviso a las 9:00.
