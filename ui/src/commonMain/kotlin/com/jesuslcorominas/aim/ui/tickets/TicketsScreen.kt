@@ -24,6 +24,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ fun TicketsScreen(
     state: TicketsUiState,
     onCheckNow: () -> Unit,
     onAdd: () -> Unit,
+    onScan: () -> Unit,
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -65,9 +67,9 @@ fun TicketsScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-            Header(state, onCheckNow)
+            Header(state, onCheckNow, onScan)
             if (state.items.isEmpty()) {
-                EmptyState(onAdd)
+                EmptyState(onAdd, onScan)
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
@@ -97,6 +99,7 @@ fun TicketsScreen(
 private fun Header(
     state: TicketsUiState,
     onCheckNow: () -> Unit,
+    onScan: () -> Unit,
 ) {
     Column(
         Modifier
@@ -114,6 +117,9 @@ private fun Header(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onScan) {
+                Icon(AimIcons.Camera, contentDescription = "Escanear boleto", tint = Color.White)
+            }
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (state.checking) {
                     CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
@@ -219,7 +225,10 @@ private fun PrizeChip(item: TicketItem) {
 }
 
 @Composable
-private fun EmptyState(onAdd: () -> Unit) {
+private fun EmptyState(
+    onAdd: () -> Unit,
+    onScan: () -> Unit,
+) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 40.dp),
         verticalArrangement = Arrangement.Center,
@@ -256,6 +265,15 @@ private fun EmptyState(onAdd: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = AimColors.Orange, contentColor = AimColors.OnOrange),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         ) { Text("AÑADIR MI PRIMER NÚMERO", fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.size(12.dp))
+        OutlinedButton(
+            onClick = onScan,
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+        ) {
+            Icon(AimIcons.Camera, contentDescription = null, tint = AimColors.Blue)
+            Text("  ESCANEAR BOLETO", fontWeight = FontWeight.Bold, color = AimColors.Blue)
+        }
         Spacer(Modifier.size(32.dp))
         Disclaimer()
     }

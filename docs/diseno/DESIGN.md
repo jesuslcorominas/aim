@@ -41,4 +41,8 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    atajos 5 €, 10 €, 20 € (décimo) y 200 € (billete). Si el número ya existe, se suma lo jugado.
 3. **Eliminar**: diálogo de confirmación.
 4. **Vacío**: invitación a añadir el primer número.
-5. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."
+5. **Escanear**: icono de cámara en la cabecera y botón «ESCANEAR BOLETO» en el estado vacío. Diálogo
+   «Hacer foto» / «Elegir de la galería», aviso «Leyendo el boleto…» y hoja «Revisa el boleto ·
+   Participación» con una fila editable (número, juegas, quitar) por número, notas (donativo, total
+   sin repartir), «AÑADIR OTRO NÚMERO» y «AÑADIR N».
+6. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."

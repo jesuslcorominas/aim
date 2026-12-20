@@ -3,7 +3,8 @@
 *Am I millionaire?* App para Android e iOS que comprueba tus números de la **Lotería de Navidad** y
 te avisa con una notificación cuando alguno tiene premio.
 
-- Añades tus números (5 cifras) y cuánto juegas en cada uno: décimo, participación o billete.
+- Añades tus números (5 cifras) y cuánto juegas en cada uno: décimo, participación o billete. También
+  puedes escanear el décimo o la papeleta con la cámara (ver `docs/escaneo-de-boletos.md`).
 - Cada 5 minutos se comprueban todos contra los resultados del sorteo, también los que ya tienen
   premio, porque un número puede acumular varios (premio principal, aproximaciones, centena,
   terminaciones, reintegro).
