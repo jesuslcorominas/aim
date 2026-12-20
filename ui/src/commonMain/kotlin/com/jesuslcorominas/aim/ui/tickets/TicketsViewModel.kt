@@ -34,10 +34,11 @@ class TicketsViewModel(
     private val editTicket: EditTicketUseCase,
     private val deleteTicket: DeleteTicketUseCase,
     private val checkTickets: CheckTicketsUseCase,
+    private val addSources: AddSourceStore,
     private val clock: Clock = Clock.System,
     private val checkInterval: Duration = DrawCalendar.CHECK_INTERVAL,
 ) : ViewModel() {
-    private val local = MutableStateFlow(TicketsUiState())
+    private val local = MutableStateFlow(TicketsUiState(addSource = addSources.remembered))
 
     // Refreshes "comprobado hace N min" without a new check.
     private val tick = MutableStateFlow(0L)
@@ -48,12 +49,13 @@ class TicketsViewModel(
             TicketsUiMapper.map(app, clock.now().toEpochMilliseconds()).copy(
                 checking = ui.checking,
                 form = ui.form,
+                addSource = ui.addSource,
                 pendingDelete = ui.pendingDelete,
                 scanning = ui.scanning,
                 scanReview = ui.scanReview,
                 message = ui.message,
             )
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, TicketsUiState())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
     /** Checks now and then every [checkInterval] while the screen is visible. */
     fun onResume() {
@@ -88,6 +90,22 @@ class TicketsViewModel(
         } finally {
             local.value = local.value.copy(checking = false)
         }
+    }
+
+    /** The user picked how to add; with [remember] «AÑADIR» goes straight there from now on, without it, it asks again. */
+    fun onAddSourceChosen(
+        source: AddSource,
+        remember: Boolean,
+    ) {
+        val kept = source.takeIf { remember }
+        addSources.remembered = kept
+        local.value = local.value.copy(addSource = kept)
+    }
+
+    /** Long press on «AÑADIR»: forget the kept way, so the choice is asked again. */
+    fun onAddSourceForgotten() {
+        addSources.remembered = null
+        local.value = local.value.copy(addSource = null)
     }
 
     fun onAddClick() {

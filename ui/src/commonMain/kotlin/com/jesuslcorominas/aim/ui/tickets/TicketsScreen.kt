@@ -1,7 +1,9 @@
 package com.jesuslcorominas.aim.ui.tickets
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,18 +23,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,27 +53,18 @@ fun TicketsScreen(
     state: TicketsUiState,
     onCheckNow: () -> Unit,
     onAdd: () -> Unit,
-    onScan: () -> Unit,
+    onUnlockAddSource: () -> Unit,
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
     Scaffold(
         containerColor = AimColors.Background,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                containerColor = AimColors.Orange,
-                contentColor = AimColors.OnOrange,
-                shape = RoundedCornerShape(8.dp),
-                icon = { Icon(AimIcons.Add, contentDescription = null) },
-                text = { Text("AÑADIR", fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp) },
-            )
-        },
+        floatingActionButton = { AddButton(state.addSource, onAdd, onUnlockAddSource) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-            Header(state, onCheckNow, onScan)
+            Header(state, onCheckNow)
             if (state.items.isEmpty()) {
-                EmptyState(onAdd, onScan)
+                EmptyState(onAdd)
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
@@ -95,11 +90,63 @@ fun TicketsScreen(
     }
 }
 
+/**
+ * «AÑADIR». With a kept way of adding it says which one and a tap goes straight there; a long press
+ * forgets it and asks again.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AddButton(
+    source: AddSource?,
+    onAdd: () -> Unit,
+    onUnlock: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val (icon, text) =
+        when (source) {
+            null -> AimIcons.Add to "AÑADIR"
+            AddSource.PHOTO -> AimIcons.Camera to "AÑADIR CON FOTO"
+            AddSource.GALLERY -> AimIcons.Image to "AÑADIR DE GALERÍA"
+            AddSource.MANUAL -> AimIcons.Edit to "AÑADIR A MANO"
+        }
+    Surface(
+        color = AimColors.Orange,
+        contentColor = AimColors.OnOrange,
+        shape = RoundedCornerShape(8.dp),
+        shadowElevation = 6.dp,
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .combinedClickable(
+                    onClickLabel = text,
+                    onLongClickLabel = if (source != null) "Cambiar forma de añadir" else null,
+                    onLongClick =
+                        if (source != null) {
+                            {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onUnlock()
+                            }
+                        } else {
+                            null
+                        },
+                    onClick = onAdd,
+                ),
+    ) {
+        Row(
+            Modifier.height(56.dp).padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(icon, contentDescription = null)
+            Text(text, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+        }
+    }
+}
+
 @Composable
 private fun Header(
     state: TicketsUiState,
     onCheckNow: () -> Unit,
-    onScan: () -> Unit,
 ) {
     Column(
         Modifier
@@ -117,9 +164,6 @@ private fun Header(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onScan) {
-                Icon(AimIcons.Camera, contentDescription = "Escanear boleto", tint = Color.White)
-            }
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (state.checking) {
                     CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
@@ -225,10 +269,7 @@ private fun PrizeChip(item: TicketItem) {
 }
 
 @Composable
-private fun EmptyState(
-    onAdd: () -> Unit,
-    onScan: () -> Unit,
-) {
+private fun EmptyState(onAdd: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 40.dp),
         verticalArrangement = Arrangement.Center,
@@ -252,7 +293,7 @@ private fun EmptyState(
         Text("Aún no tienes números", style = MaterialTheme.typography.headlineSmall, color = AimColors.BlueDark)
         Spacer(Modifier.size(12.dp))
         Text(
-            "Añade tus décimos y participaciones. Los comprobamos cada pocos minutos y te avisamos si toca.",
+            "Añade tus décimos y participaciones con una foto o a mano. Los comprobamos cada pocos minutos y te avisamos si toca.",
             textAlign = TextAlign.Center,
             color = AimColors.TextMuted,
             fontSize = 15.sp,
@@ -265,15 +306,6 @@ private fun EmptyState(
             colors = ButtonDefaults.buttonColors(containerColor = AimColors.Orange, contentColor = AimColors.OnOrange),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         ) { Text("AÑADIR MI PRIMER NÚMERO", fontWeight = FontWeight.Bold) }
-        Spacer(Modifier.size(12.dp))
-        OutlinedButton(
-            onClick = onScan,
-            shape = RoundedCornerShape(8.dp),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-        ) {
-            Icon(AimIcons.Camera, contentDescription = null, tint = AimColors.Blue)
-            Text("  ESCANEAR BOLETO", fontWeight = FontWeight.Bold, color = AimColors.Blue)
-        }
         Spacer(Modifier.size(32.dp))
         Disclaimer()
     }

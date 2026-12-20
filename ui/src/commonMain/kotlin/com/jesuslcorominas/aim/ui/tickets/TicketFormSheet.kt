@@ -1,5 +1,7 @@
 package com.jesuslcorominas.aim.ui.tickets
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,11 +27,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +51,7 @@ private val PRESETS = listOf("5" to "5 €", "10" to "10 €", "20" to "20 € �
 @Composable
 fun TicketFormSheet(
     form: TicketForm,
+    played: Map<String, Long>,
     onChange: (number: String, amount: String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
@@ -63,6 +69,15 @@ fun TicketFormSheet(
         amount = newAmount
         onChange(number, amount)
     }
+    // Opened to type a number: the keyboard comes up on the number straight away.
+    val numberFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (form.originalNumber == null) numberFocus.requestFocus() }
+    val hint =
+        if (form.originalNumber == null) {
+            DuplicateHint.forAdd(number, amount, played)
+        } else {
+            DuplicateHint.forEdit(form.originalNumber, number, played)
+        }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -88,6 +103,7 @@ fun TicketFormSheet(
                 onValueChange = { update(it, amount) },
                 label = { Text("Número") },
                 supportingText = { Text("5 cifras, de 00000 a 99999") },
+                isError = hint != null && form.originalNumber != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 textStyle =
@@ -99,7 +115,7 @@ fun TicketFormSheet(
                         textAlign = TextAlign.Center,
                         color = AimColors.Blue,
                     ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(numberFocus),
             )
             OutlinedTextField(
                 value = amount,
@@ -110,6 +126,7 @@ fun TicketFormSheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
+            hint?.let { HintText(it) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PRESETS.forEach { (value, label) ->
                     FilterChip(
@@ -146,15 +163,24 @@ fun TicketFormSheet(
                     Text("GUARDAR", fontWeight = FontWeight.Bold)
                 }
             }
-            if (form.originalNumber == null) {
-                Text(
-                    "Si el número ya está en la lista, se suma la cantidad al existente.",
-                    fontSize = 13.sp,
-                    color = AimColors.TextMuted,
-                )
-            }
         }
     }
+}
+
+/** A warning that does not stop the user: the number is already there. */
+@Composable
+fun HintText(text: String) {
+    Text(
+        text,
+        fontSize = 14.sp,
+        color = AimColors.BlueDark,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(AimColors.Panel, RoundedCornerShape(8.dp))
+                .border(1.dp, AimColors.Border, RoundedCornerShape(8.dp))
+                .padding(12.dp),
+    )
 }
 
 @Composable

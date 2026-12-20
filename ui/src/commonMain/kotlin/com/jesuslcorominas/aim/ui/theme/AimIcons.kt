@@ -19,6 +19,12 @@ object AimIcons {
             "M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7Z",
         )
 
+    val ChevronUp = icon("M6 15l6-6 6 6")
+    val Image =
+        icon(
+            "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM21 15l-5-5L5 21M9 7.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3Z",
+        )
+
     private fun icon(path: String): ImageVector =
         ImageVector
             .Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)

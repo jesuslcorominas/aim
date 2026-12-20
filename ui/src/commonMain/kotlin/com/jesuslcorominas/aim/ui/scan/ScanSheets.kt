@@ -1,5 +1,7 @@
 package com.jesuslcorominas.aim.ui.scan
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,10 +30,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,32 +48,109 @@ import androidx.compose.ui.window.Dialog
 import com.jesuslcorominas.aim.ui.theme.AimColors
 import com.jesuslcorominas.aim.ui.theme.AimIcons
 import com.jesuslcorominas.aim.ui.theme.NumberFamily
+import com.jesuslcorominas.aim.ui.tickets.AddSource
+import com.jesuslcorominas.aim.ui.tickets.DuplicateHint
+import com.jesuslcorominas.aim.ui.tickets.HintText
 
-/** Camera or gallery. */
+/**
+ * How to add a number: photo of the ticket, a photo from the gallery or typing it. It is what the add
+ * button opens, so the photo is found where people look for adding.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanSourceDialog(
+fun AddSourceSheet(
     canTakePhoto: Boolean,
-    onTakePhoto: () -> Unit,
-    onPickImage: () -> Unit,
+    remembered: AddSource?,
+    onChoose: (source: AddSource, remember: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    var remember by remember { mutableStateOf(remembered != null) }
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("Escanear boleto") },
-        text = {
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AimColors.Surface,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Text(
-                "Haz una foto del décimo o de la papeleta, de frente y con buena luz. " +
-                    "La lectura se hace en tu móvil: la foto no sale de él.",
+                "Añadir número",
+                fontFamily = NumberFamily,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = AimColors.BlueDark,
             )
-        },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                if (canTakePhoto) TextButton(onClick = onTakePhoto) { Text("HACER FOTO", fontWeight = FontWeight.Bold) }
-                TextButton(onClick = onPickImage) { Text("ELEGIR DE LA GALERÍA", fontWeight = FontWeight.Bold) }
-                TextButton(onClick = onDismiss) { Text("CANCELAR") }
+            if (canTakePhoto) {
+                SourceOption(
+                    AimIcons.Camera,
+                    "HACER FOTO DEL BOLETO",
+                    "Décimo o papeleta, de frente y con buena luz",
+                ) { onChoose(AddSource.PHOTO, remember) }
             }
-        },
-    )
+            SourceOption(
+                AimIcons.Image,
+                "ELEGIR FOTO DE LA GALERÍA",
+                "Una foto que ya tengas del boleto",
+            ) { onChoose(AddSource.GALLERY, remember) }
+            SourceOption(
+                AimIcons.Edit,
+                "ESCRIBIRLO A MANO",
+                "El número y cuánto juegas",
+            ) { onChoose(AddSource.MANUAL, remember) }
+            Row(
+                Modifier.fillMaxWidth().clickable { remember = !remember },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = remember,
+                    onCheckedChange = { remember = it },
+                    colors = CheckboxDefaults.colors(checkedColor = AimColors.Blue),
+                )
+                Column {
+                    Text("Usar siempre esta forma", fontWeight = FontWeight.Bold, color = AimColors.BlueDark)
+                    Text(
+                        "«AÑADIR» irá directo a ella. Para cambiarla, mantén pulsado «AÑADIR».",
+                        fontSize = 13.sp,
+                        color = AimColors.TextMuted,
+                    )
+                }
+            }
+            Text(
+                "La foto se lee en tu móvil: no sale de él. Antes de guardar podrás revisar lo leído.",
+                fontSize = 13.sp,
+                color = AimColors.TextMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SourceOption(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .border(1.dp, AimColors.Border, RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = AimColors.Blue)
+        Column {
+            Text(title, fontWeight = FontWeight.Bold, color = AimColors.Blue)
+            Text(subtitle, fontSize = 13.sp, color = AimColors.TextMuted)
+        }
+    }
 }
 
 @Composable
@@ -103,6 +189,7 @@ fun MessageDialog(
 @Composable
 fun ScanReviewSheet(
     review: ScanReview,
+    played: Map<String, Long>,
     onConfirm: (List<ScanRow>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -122,7 +209,7 @@ fun ScanReviewSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "Revisa el boleto · ${review.title}",
+                review.title,
                 fontFamily = NumberFamily,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -133,6 +220,16 @@ fun ScanReviewSheet(
                 ScanRowFields(
                     row = row,
                     error = review.errors[index],
+                    hint =
+                        DuplicateHint.forAdd(
+                            row.number,
+                            row.amount,
+                            played,
+                            rows.take(index).map {
+                                it.number to
+                                    it.amount
+                            },
+                        ),
                     onChange = { rows[index] = it },
                     onRemove = { rows.removeAt(index) },
                 )
@@ -171,6 +268,7 @@ fun ScanReviewSheet(
 private fun ScanRowFields(
     row: ScanRow,
     error: String?,
+    hint: String?,
     onChange: (ScanRow) -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -208,5 +306,6 @@ private fun ScanRowFields(
             }
         }
         error?.let { Text(it, color = AimColors.Danger, fontSize = 13.sp) }
+        hint?.let { HintText(it) }
     }
 }

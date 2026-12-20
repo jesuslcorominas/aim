@@ -40,8 +40,13 @@ data class ScanResult(
  * - The number of the draw has 5 digits. OCR may space the digits ("0 7 8 3 4") or read O as 0.
  * - Postcodes, phones and tax ids also have 5+ digits: lines that name them are skipped, and longer
  *   digit runs (barcodes, serials) never count.
- * - "Juega X €" is what is played; "en cada número" / "por número" makes it per number.
- * - "Donativo X €" is not played; with "Precio X €" and the donation, played = price - donation.
+ * - A number spelled digit by digit ("CUATRO CUATRO CUATRO SIETE SEIS") is the most reliable reading of
+ *   the big printed number, whose digits OCR often spaces at random ("444 76").
+ * - A 5-digit number labelled as the papeleta's own serial ("Nº Participación", "Nº Papeleta"), on its line
+ *   or the line above, is not a number of the draw.
+ * - "Juega X €" (X may be in words: "DOS EUROS CON CINCUENTA CÉNTIMOS", maybe on the next line) is what is
+ *   played; "en cada número" / "por número" makes it per number.
+ * - "Donativo X €" is not played; with "Precio X €" or "Total X €" and the donation, played = price - donation.
  * - A décimo plays 20 € and a billete 200 €, whatever else is printed.
  */
 object TicketTextParser {
@@ -55,6 +60,16 @@ object TicketTextParser {
     private const val MIN_DIGITS_IN_OCR_TOKEN = 3
     private val skipLines = listOf("TEL", "TLF", "C.P", "CP ", "C/P", "CIF", "NIF", "N.I.F", "C.I.F", "MOVIL", "MÓVIL")
     private val numberHints = listOf("Nº", "N°", "NUM", "NÚM", "NUMERO", "NÚMERO", "NÚMEROS", "NUMEROS")
+
+    // "Nº PARTICIPACIÓN", "PAPELETA Nº", "Nº DE TALONARIO": the papeleta's own serial, next to a number sign.
+    private val serialLabel =
+        Regex(
+            """(?:N\.?[º°]|NÚM\.|NUM\.)\s*(?:DE\s+)?(?:PARTICIPACI|PAPELETA|TALONARIO|BOLETO|REFERENCIA)""" +
+                """|(?:PARTICIPACI[ÓO]N|PAPELETA|TALONARIO|BOLETO|REFERENCIA)\s*(?:N\.?[º°]|NÚM\.|NUM\.)""",
+        )
+
+    // A line holding only digits and blanks with five digits in all: a big number OCR split at random ("444 76").
+    private val spacedOnly = Regex("""^[\d ]+$""")
 
     fun parse(lines: List<String>): ScanResult {
         val text = lines.map { normalize(it) }.filter { it.isNotBlank() }
@@ -76,9 +91,22 @@ object TicketTextParser {
         numbers: List<String>,
     ): ScanResult {
         val donation = amountAfter(text, "DONATIVO")
-        val price = amountAfter(text, "PRECIO") ?: amountAfter(text, "IMPORTE") ?: amountAfter(text, "VALOR")
-        val playLine = text.firstOrNull { "JUEGA" in it }
-        val played = playLine?.let { firstAmount(it.substringAfter("JUEGA")) }
+        val price =
+            amountAfter(text, "PRECIO") ?: amountAfter(text, "IMPORTE") ?: amountAfter(text, "VALOR")
+                ?: amountAfter(text, "TOTAL")
+        val playIndex = text.indexOfFirst { "JUEGA" in it }
+        val playLine = text.getOrNull(playIndex)
+        // The amount may follow on the next line ("... participación juega" / "DOS EUROS CON ..."),
+        // unless that line is the donation or the price, which are not what is played.
+        val played =
+            playLine?.let {
+                firstAmount(
+                    it.substringAfter("JUEGA"),
+                ) ?: text
+                    .getOrNull(playIndex + 1)
+                    ?.takeIf { next -> PRICE_WORDS.none { it in next } }
+                    ?.let(::firstAmount)
+            }
         val perNumber =
             playLine != null && (" CADA" in playLine || "POR NÚMERO" in playLine || "POR NUMERO" in playLine)
         val total =
@@ -125,14 +153,34 @@ object TicketTextParser {
         }
 
     private fun numbers(text: List<String>): List<String> {
+        val spelled = text.flatMap { SpanishWords.spelledNumbers(it) }.distinct()
+        if (spelled.isNotEmpty()) return spelled
         val candidates =
             text
-                .filterNot { line -> skipLines.any { it in line } }
-                .flatMap { line -> numberPattern.findAll(line).map { line to it.value.filter(Char::isDigit) } }
+                .withIndex()
+                .filterNot { (_, line) -> skipLines.any { it in line } }
+                .filterNot { (index, line) -> isSerial(line) || isSerialLabel(text.getOrNull(index - 1)) }
+                .flatMap { (_, line) -> numbersIn(line).map { line to it } }
                 .filterNot { (line, number) -> isAmount(line, number) }
         val hinted = candidates.filter { (line, _) -> numberHints.any { it in line } }
         return (hinted.ifEmpty { candidates }).map { it.second }.distinct()
     }
+
+    private fun numbersIn(line: String): List<String> {
+        val found = numberPattern.findAll(line).map { it.value.filter(Char::isDigit) }.toList()
+        val digits = line.filter(Char::isDigit)
+        return if (found.isEmpty() && spacedOnly.matches(line.trim()) && digits.length == NUMBER_LENGTH) {
+            listOf(digits)
+        } else {
+            found
+        }
+    }
+
+    // "Nº PARTICIPACIÓN 02018": the papeleta's own serial.
+    private fun isSerial(line: String): Boolean = serialLabel.containsMatchIn(line)
+
+    // A label alone on its line, with the serial on the next one.
+    private fun isSerialLabel(line: String?): Boolean = line != null && isSerial(line) && line.none(Char::isDigit)
 
     // "10000 €" is an amount, not a number of the draw.
     private fun isAmount(
@@ -152,7 +200,7 @@ object TicketTextParser {
 
     private fun firstAmount(text: String): Long? {
         val raw = amountPattern.find(text)?.groupValues?.get(1) ?: amountBeforePattern.find(text)?.groupValues?.get(1)
-        return raw?.let { Money.parse(it) }
+        return raw?.let { Money.parse(it) } ?: SpanishWords.amountCents(text)
     }
 
     private fun digitsOf(line: String) = line.filter { it.isDigit() }
@@ -165,5 +213,7 @@ object TicketTextParser {
         }
 
     private val DONATIVO_WORDS = listOf("DONATIVO", "PRECIO", "IMPORTE", "VALOR")
+    private val PRICE_WORDS = DONATIVO_WORDS + "TOTAL"
     private const val BILLETE_CENTS = 20_000L
+    private const val NUMBER_LENGTH = 5
 }

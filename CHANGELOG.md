@@ -9,3 +9,6 @@
 - No se consulta nada antes del 22 de diciembre a las 9:00; la cabecera muestra la cuenta atrás.
 - Android: servicio en primer plano que sigue el sorteo con la app cerrada. iOS: aviso a las 9:00.
 - Escaneo del décimo o la papeleta con la cámara, leído en el móvil, con revisión antes de guardar; el donativo no cuenta como jugado.
+- «AÑADIR» ofrece foto, galería o escribirlo a mano; el icono de cámara de la cabecera desaparece. La forma elegida puede quedar fijada («Usar siempre esta forma») y una pulsación larga en «AÑADIR» la cambia.
+- Aviso, sin bloquear, cuando el número que añades ya está en la lista o repetido en el mismo boleto: dice cuánto quedará.
+- Lectura de papeletas reales: número e importe en letra, número de serie de la papeleta descartado y número gigante que no se mezcla con la letra pequeña.

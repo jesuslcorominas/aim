@@ -37,12 +37,21 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    ("Sorteo en curso · comprobado hace 2 min"). Tarjeta por número: número, lo jugado, chip de premio
    ("¡Premio! 1.250 €", "Reintegro · 5 €", "Sin premio por ahora", "Pendiente de comprobar") y botones
    de editar y eliminar. Botón flotante "AÑADIR" y aviso de app no oficial al final de la lista.
-2. **Añadir / editar**: hoja inferior con el número (5 cifras, teclado numérico), la cantidad y
-   atajos 5 €, 10 €, 20 € (décimo) y 200 € (billete). Si el número ya existe, se suma lo jugado.
+2. **Añadir**: el botón «AÑADIR» (y «AÑADIR MI PRIMER NÚMERO» en el estado vacío) abre la hoja
+   «Añadir número» con tres opciones: «HACER FOTO DEL BOLETO», «ELEGIR FOTO DE LA GALERÍA» y
+   «ESCRIBIRLO A MANO». La foto está donde se busca para añadir, no escondida en la cabecera.
+   Debajo, la casilla «Usar siempre esta forma»: marcada, la opción elegida queda fijada, el botón
+   dice cuál es («AÑADIR CON FOTO», «AÑADIR DE GALERÍA», «AÑADIR A MANO») y un toque va directo.
+   Una pulsación larga en el botón la olvida y vuelve a mostrar las opciones. Se guarda en el móvil.
+   **Añadir / editar a mano**: hoja inferior con el número (5 cifras, teclado numérico, con el foco
+   puesto al añadir), la cantidad y atajos 5 €, 10 €, 20 € (décimo) y 200 € (billete). Si el número
+   ya existe se suma lo jugado, y mientras se escribe un aviso (panel azul claro, sin bloquear) lo
+   dice: «Ya tienes el 44476 con 5 €: se sumarán 20 € y quedará en 25 €.» Al editar, si el nuevo
+   número ya es de otro de la lista, el aviso lo dice antes de guardar.
 3. **Eliminar**: diálogo de confirmación.
 4. **Vacío**: invitación a añadir el primer número.
-5. **Escanear**: icono de cámara en la cabecera y botón «ESCANEAR BOLETO» en el estado vacío. Diálogo
-   «Hacer foto» / «Elegir de la galería», aviso «Leyendo el boleto…» y hoja «Revisa el boleto ·
+5. **Escanear**: desde la hoja «Añadir número». Aviso «Leyendo el boleto…» y hoja «Revisa el boleto ·
    Participación» con una fila editable (número, juegas, quitar) por número, notas (donativo, total
-   sin repartir), «AÑADIR OTRO NÚMERO» y «AÑADIR N».
+   sin repartir), «AÑADIR OTRO NÚMERO» y «AÑADIR N». Bajo cada fila, el mismo aviso si el número ya
+   está en la lista o más arriba en el mismo boleto.
 6. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."

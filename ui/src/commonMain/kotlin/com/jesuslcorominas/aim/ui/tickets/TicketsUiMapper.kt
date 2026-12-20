@@ -20,6 +20,7 @@ object TicketsUiMapper {
     ): TicketsUiState =
         TicketsUiState(
             items = state.tickets.map { item(it, state.drawStatus) },
+            playedByNumber = state.tickets.associate { it.number to it.amountCents },
             totalPlayed = Money.format(state.tickets.sumOf { it.amountCents }),
             totalWon = Money.format(state.tickets.sumOf { it.prizeCents ?: 0 }),
             status = status(state, nowEpochMillis),
