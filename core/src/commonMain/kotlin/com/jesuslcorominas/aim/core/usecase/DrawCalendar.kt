@@ -7,7 +7,13 @@ object DrawCalendar {
     /** How often the numbers are checked, foreground and background. */
     val CHECK_INTERVAL = 5.minutes
 
+    private const val MILLIS_PER_HOUR = 3_600_000L
     private const val MILLIS_PER_DAY = 86_400_000L
+
+    // 9:00 in Madrid, which is UTC+1 in December (no summer time).
+    private const val DRAW_START_UTC_HOUR = 8
+    private const val DRAW_MONTH = 12
+    private const val DRAW_DAY = 22
     private const val DAYS_PER_400_YEARS = 146_097L
     private const val JANUARY_FIRST_MONTH_INDEX = 10
 
@@ -18,6 +24,29 @@ object DrawCalendar {
     fun drawYear(epochMillis: Long): Int {
         val (year, month) = yearAndMonth(epochMillis.floorDiv(MILLIS_PER_DAY))
         return if (month <= 6) year - 1 else year
+    }
+
+    /** Start of the draw of [year]: 22 December at 9:00, Madrid time. No result exists before it. */
+    fun drawStartEpochMillis(year: Int): Long =
+        daysSinceEpoch(year, DRAW_MONTH, DRAW_DAY) * MILLIS_PER_DAY + DRAW_START_UTC_HOUR * MILLIS_PER_HOUR
+
+    /** Start of the draw still to come at [epochMillis], or null once the draw that matters has begun. */
+    fun upcomingDrawStart(epochMillis: Long): Long? =
+        drawStartEpochMillis(drawYear(epochMillis)).takeIf { epochMillis < it }
+
+    // Days since 1970-01-01 of a civil date (Howard Hinnant's algorithm, inverse of yearAndMonth).
+    private fun daysSinceEpoch(
+        year: Int,
+        month: Int,
+        day: Int,
+    ): Long {
+        val y = (if (month <= 2) year - 1 else year).toLong()
+        val era = y.floorDiv(400L)
+        val yoe = y - era * 400
+        val mp = if (month > 2) month - 3 else month + 9
+        val doy = (153L * mp + 2) / 5 + day - 1
+        val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era * DAYS_PER_400_YEARS + doe - 719_468
     }
 
     // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm), to keep core free of kotlinx-datetime.

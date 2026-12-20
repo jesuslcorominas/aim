@@ -4,12 +4,15 @@ import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
 import com.jesuslcorominas.aim.core.model.PrizeCalculator
 import com.jesuslcorominas.aim.core.model.Ticket
+import com.jesuslcorominas.aim.core.usecase.DrawCalendar
 import com.jesuslcorominas.aim.core.usecase.TicketError
 import com.jesuslcorominas.aim.core.util.Money
 
 /** Turns the domain state into the texts of the screen (Spanish only for now). */
 object TicketsUiMapper {
     private const val MILLIS_PER_MINUTE = 60_000L
+    private const val MINUTES_PER_HOUR = 60L
+    private const val MINUTES_PER_DAY = 1_440L
 
     fun map(
         state: AppState,
@@ -44,6 +47,7 @@ object TicketsUiMapper {
         state: AppState,
         nowEpochMillis: Long,
     ): String {
+        DrawCalendar.upcomingDrawStart(nowEpochMillis)?.let { return beforeDraw(it - nowEpochMillis) }
         val draw =
             when (state.drawStatus) {
                 DrawStatus.UNKNOWN -> "Aún sin comprobar"
@@ -63,6 +67,21 @@ object TicketsUiMapper {
                 }
             }
         return listOfNotNull(draw, check).joinToString(" · ")
+    }
+
+    private fun beforeDraw(remainingMillis: Long): String {
+        val minutes = (remainingMillis + MILLIS_PER_MINUTE - 1) / MILLIS_PER_MINUTE
+        val days = minutes / MINUTES_PER_DAY
+        val hours = minutes % MINUTES_PER_DAY / MINUTES_PER_HOUR
+        val left =
+            when {
+                days > 1 -> "faltan $days días"
+                days == 1L && hours > 0 -> "falta 1 día y $hours h"
+                days == 1L -> "falta 1 día"
+                hours > 0 -> "faltan $hours h ${minutes % MINUTES_PER_HOUR} min"
+                else -> "faltan $minutes min"
+            }
+        return "El sorteo empieza el 22 de diciembre a las 9:00 · $left"
     }
 
     fun error(error: TicketError): String =

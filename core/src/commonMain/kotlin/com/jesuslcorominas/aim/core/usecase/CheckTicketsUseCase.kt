@@ -1,5 +1,7 @@
 package com.jesuslcorominas.aim.core.usecase
 
+import com.jesuslcorominas.aim.core.model.AppState
+import com.jesuslcorominas.aim.core.model.DrawStatus
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.repository.LotteryRepository
@@ -23,6 +25,7 @@ class CheckTicketsUseCase(
     private val notifier: PrizeNotifier,
     private val clock: Clock = Clock.System,
     private val drawYear: (epochMillis: Long) -> Int = DrawCalendar::drawYear,
+    private val upcomingDrawStart: (epochMillis: Long) -> Long? = DrawCalendar::upcomingDrawStart,
 ) {
     // The foreground loop and the background job may run at once; one check at a time.
     private val mutex = Mutex()
@@ -34,6 +37,19 @@ class CheckTicketsUseCase(
 
         data object NothingToCheck : Outcome
 
+        /** The draw has not begun: nothing is requested until [startsAtEpochMillis]. */
+        data class BeforeDraw(
+            val startsAtEpochMillis: Long,
+        ) : Outcome
+
+        /**
+         * The official list is in and every number has its prize: nothing is requested. A changed
+         * amount is still notified, from the stored prize.
+         */
+        data class Final(
+            val notified: List<PrizeNotification>,
+        ) : Outcome
+
         data class Failed(
             val error: Throwable,
         ) : Outcome
@@ -41,14 +57,12 @@ class CheckTicketsUseCase(
 
     suspend operator fun invoke(): Outcome =
         mutex.withLock {
-            val numbers =
-                tickets
-                    .current()
-                    .tickets
-                    .map { it.number }
-                    .toSet()
+            val current = tickets.current()
+            val numbers = current.tickets.map { it.number }.toSet()
             if (numbers.isEmpty()) return@withLock Outcome.NothingToCheck
             val now = clock.now().toEpochMilliseconds()
+            upcomingDrawStart(now)?.let { return@withLock Outcome.BeforeDraw(it) }
+            if (current.isFinal(now)) return@withLock Outcome.Final(notifyStored())
             val results =
                 try {
                     lottery.results(numbers, drawYear(now))
@@ -84,6 +98,20 @@ class CheckTicketsUseCase(
             if (toNotify.isNotEmpty()) notifier.notify(toNotify)
             Outcome.Checked(toNotify)
         }
+
+    private suspend fun notifyStored(): List<PrizeNotification> {
+        val toNotify = mutableListOf<PrizeNotification>()
+        tickets.update { state -> state.copy(tickets = state.tickets.map { it.notifyIfChanged(toNotify) }) }
+        if (toNotify.isNotEmpty()) notifier.notify(toNotify)
+        return toNotify
+    }
+
+    private fun AppState.isFinal(now: Long): Boolean {
+        val last = lastCheckEpochMillis ?: return false
+        return drawStatus == DrawStatus.OFFICIAL &&
+            drawYear(last) == drawYear(now) &&
+            tickets.all { it.prizePerDecimoCents != null }
+    }
 
     private fun Ticket.notifyIfChanged(toNotify: MutableList<PrizeNotification>): Ticket {
         val prize = prizeCents ?: return this
