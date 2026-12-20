@@ -225,6 +225,24 @@ class TicketTextParserTest {
     }
 
     @Test
+    fun donationOnTheLineAfterJuegaIsNotPlayed() {
+        val result =
+            parse(
+                """
+                PARTICIPACIÓN
+                12345
+                El portador de la presente participación juega
+                DONATIVO: 0,50 € TOTAL: 3,00 €
+                """,
+            )
+
+        assertEquals(
+            ScanResult(TicketKind.PARTICIPACION, listOf(ScannedNumber("12345", 250)), donationCents = 50),
+            result,
+        )
+    }
+
+    @Test
     fun totalMinusDonationIsPlayed() {
         val result = parse("NÚMERO 12345\nDONATIVO: 1 € TOTAL: 6 €")
 

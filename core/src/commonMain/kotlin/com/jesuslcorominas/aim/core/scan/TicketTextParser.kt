@@ -96,12 +96,16 @@ object TicketTextParser {
                 ?: amountAfter(text, "TOTAL")
         val playIndex = text.indexOfFirst { "JUEGA" in it }
         val playLine = text.getOrNull(playIndex)
-        // The amount may follow on the next line ("... participación juega" / "DOS EUROS CON ...").
+        // The amount may follow on the next line ("... participación juega" / "DOS EUROS CON ..."),
+        // unless that line is the donation or the price, which are not what is played.
         val played =
             playLine?.let {
                 firstAmount(
                     it.substringAfter("JUEGA"),
-                ) ?: text.getOrNull(playIndex + 1)?.let(::firstAmount)
+                ) ?: text
+                    .getOrNull(playIndex + 1)
+                    ?.takeIf { next -> PRICE_WORDS.none { it in next } }
+                    ?.let(::firstAmount)
             }
         val perNumber =
             playLine != null && (" CADA" in playLine || "POR NÚMERO" in playLine || "POR NUMERO" in playLine)
@@ -209,6 +213,7 @@ object TicketTextParser {
         }
 
     private val DONATIVO_WORDS = listOf("DONATIVO", "PRECIO", "IMPORTE", "VALOR")
+    private val PRICE_WORDS = DONATIVO_WORDS + "TOTAL"
     private const val BILLETE_CENTS = 20_000L
     private const val NUMBER_LENGTH = 5
 }

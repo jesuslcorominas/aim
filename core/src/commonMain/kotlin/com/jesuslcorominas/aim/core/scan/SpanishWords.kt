@@ -100,7 +100,7 @@ internal object SpanishWords {
         if (euroAt < 0) return null
         val euros = valueEndingAt(words, euroAt - 1) ?: return null
         val cents =
-            if (words.getOrNull(euroAt + 1) == "CON") {
+            if (words.getOrNull(euroAt + 1) == "CON" || words.getOrNull(euroAt + 1) == "Y") {
                 val centAt = words.indexOfFirst { it == "CENTIMO" || it == "CENTIMOS" }
                 if (centAt > euroAt + 2) valueEndingAt(words, centAt - 1) ?: 0 else 0
             } else {
