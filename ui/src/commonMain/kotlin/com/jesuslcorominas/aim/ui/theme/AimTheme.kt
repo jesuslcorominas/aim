@@ -10,33 +10,38 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Design tokens of docs/diseno/DESIGN.md. */
+/**
+ * Design tokens of docs/diseno/DESIGN.md: the look of the Spanish state lottery's website (white and
+ * blue-grey panels, institutional blue, orange actions) without its logo or brand.
+ */
 object AimColors {
-    val Paper = Color(0xFFFBF7EE)
-    val Ink = Color(0xFF0E3B2E)
-    val Gold = Color(0xFFE9C46A)
-    val OnGold = Color(0xFF2A2005)
-    val Text = Color(0xFF1C1B18)
-    val TextMuted = Color(0xFF5C574B)
-    val OnInkMuted = Color(0xFFD9D3C4)
-    val Border = Color(0xFFE8E1D1)
-    val ChipNeutral = Color(0xFFEFEBE1)
-    val Danger = Color(0xFFB3261E)
-    val Live = Color(0xFF7BD389)
+    val Background = Color(0xFFF1F4F6)
+    val Surface = Color.White
+    val Blue = Color(0xFF007AC0)
+    val BlueDark = Color(0xFF005A8F)
+    val OnBlueMuted = Color(0xFFD6E8F5)
+    val Panel = Color(0xFFEDF2F6)
+    val Border = Color(0xFFCDDEEE)
+    val Orange = Color(0xFFFC8606)
+    val OnOrange = Color(0xFF2B1600)
+    val Text = Color(0xFF2E2E2E)
+    val TextMuted = Color(0xFF505050)
+    val Danger = Color(0xFFC62828)
+    val Live = Color(0xFF7CD992)
 }
 
-/** Serif for the numbers and titles, like the print of a décimo. */
-val NumberFamily = FontFamily.Serif
+/** Sans for everything, bold and tabular for the numbers, as on the tickets' result panels. */
+val NumberFamily = FontFamily.SansSerif
 
 private val colors =
     lightColorScheme(
-        primary = AimColors.Ink,
-        onPrimary = AimColors.Paper,
-        secondary = AimColors.Gold,
-        onSecondary = AimColors.OnGold,
-        background = AimColors.Paper,
+        primary = AimColors.Blue,
+        onPrimary = Color.White,
+        secondary = AimColors.Orange,
+        onSecondary = AimColors.OnOrange,
+        background = AimColors.Background,
         onBackground = AimColors.Text,
-        surface = Color.White,
+        surface = AimColors.Surface,
         onSurface = AimColors.Text,
         onSurfaceVariant = AimColors.TextMuted,
         outline = AimColors.Border,
@@ -45,7 +50,7 @@ private val colors =
 
 private val typography =
     Typography(
-        headlineSmall = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 24.sp),
+        headlineSmall = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp),
         titleLarge = TextStyle(fontFamily = NumberFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp),
     )
 
