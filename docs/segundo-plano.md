@@ -25,8 +25,14 @@ El ciclo de un sorteo va del 1 de julio al 30 de junio (en UTC): los premios de 
 hasta entonces. La primera comprobación del ciclo nuevo, automática o manual, olvida los premios, lo
 notificado y el estado del sorteo anterior, y conserva los números y lo jugado. Se guarda aunque el
 sorteo no haya empezado (`BeforeDraw`), y así un número que repite el importe del año anterior se vuelve
-a notificar. `OutsideWindow` sigue sin guardar nada. Si no ha habido ninguna comprobación en el ciclo
-nuevo, el servicio arranca igualmente a las 9:00 del 22: la lista oficial del año anterior no cuenta.
+a notificar. `OutsideWindow` sigue sin guardar nada. Aunque no haya habido ninguna comprobación en el
+ciclo nuevo, la lista oficial del año anterior no impide que el servicio arranque el 22; las demás
+condiciones, y el aviso «¡Empieza el sorteo!» que sale si Android no lo deja arrancar, están en
+[Notificaciones locales](#notificaciones-locales).
+
+Si la app pasa meses sin abrirse, Android puede hibernarla (sin trabajos ni alarmas y con permisos
+retirados), así que conviene abrirla antes del sorteo. Esto se deduce de la documentación de Android; no
+se ha probado con la app.
 
 El ciclo depende de la fecha del móvil. Si está mal puesta y cae en otro ciclo, una comprobación puede
 borrar los premios (nunca los números); con la fecha corregida, una comprobación manual los recupera
