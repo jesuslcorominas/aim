@@ -126,7 +126,7 @@ fun TicketFormSheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
-            hint?.let { HintText(it) }
+            hint?.let { HintText(it, warning = true) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PRESETS.forEach { (value, label) ->
                     FilterChip(
@@ -167,18 +167,24 @@ fun TicketFormSheet(
     }
 }
 
-/** A warning that does not stop the user: the number is already there. */
+/**
+ * A hint that does not stop the user. As a [warning] (the number is already there) it is orange so it is not
+ * read as one more piece of help; otherwise it is the light blue panel.
+ */
 @Composable
-fun HintText(text: String) {
+fun HintText(
+    text: String,
+    warning: Boolean = false,
+) {
     Text(
         text,
         fontSize = 14.sp,
-        color = AimColors.BlueDark,
+        color = if (warning) AimColors.OnOrange else AimColors.BlueDark,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(AimColors.Panel, RoundedCornerShape(8.dp))
-                .border(1.dp, AimColors.Border, RoundedCornerShape(8.dp))
+                .background(if (warning) AimColors.WarningPanel else AimColors.Panel, RoundedCornerShape(8.dp))
+                .border(1.dp, if (warning) AimColors.Orange else AimColors.Border, RoundedCornerShape(8.dp))
                 .padding(12.dp),
     )
 }

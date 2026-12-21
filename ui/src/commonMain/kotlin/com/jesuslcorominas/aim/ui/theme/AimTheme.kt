@@ -24,6 +24,9 @@ object AimColors {
     val Border = Color(0xFFCDDEEE)
     val Orange = Color(0xFFFC8606)
     val OnOrange = Color(0xFF2B1600)
+
+    /** Soft orange behind a warning that does not block, framed with [Orange] and written in [OnOrange]. */
+    val WarningPanel = Color(0xFFFFF1E0)
     val Text = Color(0xFF2E2E2E)
     val TextMuted = Color(0xFF505050)
     val Danger = Color(0xFFC62828)
