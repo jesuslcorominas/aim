@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-12-21)
+
+- El aviso de número repetido se ve ahora con fondo naranja (PR #27, issue #9).
+- La lista «MIS NÚMEROS» se puede ordenar por número, cantidad jugada o premio. Por defecto ordena por premio y la elección se recuerda (PR #28, issue #10).
+
 ## 1.0.1 (2026-12-21)
 
 - Android: la app ya no se cierra al leer la foto del boleto (cámara o galería) en la versión de Google Play.
