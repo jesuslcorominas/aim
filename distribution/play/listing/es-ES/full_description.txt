@@ -15,7 +15,7 @@ TU PRIVACIDAD
 • Sin cuentas, sin registro y sin anuncios.
 • Tus números y lo que juegas se guardan solo en tu móvil.
 • La foto del boleto se lee en tu móvil, no se envía a ningún servidor de la app y se borra al hacer el siguiente escaneo.
-• Los resultados se descargan completos y se comparan en tu móvil. Solo si fallan esas fuentes, la app pregunta tus números uno a uno a El País.
+• Los resultados se descargan completos y se comparan en tu móvil. Solo si esas fuentes fallan o aún no tienen datos, la app pregunta tus números uno a uno a El País.
 Política de privacidad: https://jesuslcorominas.github.io/aim/privacidad.html
 
 App no oficial, sin relación con Loterías y Apuestas del Estado. Comprueba siempre tus décimos en los canales oficiales.

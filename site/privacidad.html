@@ -18,7 +18,7 @@
   <p>Fecha de vigencia: 21 de diciembre de 2026.</p>
 
   <h2>Resumen</h2>
-  <p>La aplicación no tiene cuentas, no muestra anuncios y no incluye analítica propia. Los números que apuntas y lo que juegas en cada uno se guardan solo en tu móvil. No enviamos tus datos a ningún servidor del desarrollador, porque no existe ninguno. Lo que sale del móvil es poco y se explica más abajo: los datos de diagnóstico del lector de texto de Google (ML Kit) y, solo si fallan las otras fuentes de resultados, la consulta de tus números a El País.</p>
+  <p>La aplicación no tiene cuentas, no muestra anuncios y no incluye analítica propia. Los números que apuntas y lo que juegas en cada uno se guardan solo en tu móvil. No enviamos tus datos a ningún servidor del desarrollador, porque no existe ninguno. Lo que sale del móvil es poco y se explica más abajo: los datos de diagnóstico del lector de texto de Google (ML Kit) y, solo si las otras fuentes de resultados fallan o aún no tienen datos, la consulta de tus números a El País.</p>
 
   <h2>Quién es el responsable</h2>
   <p>El desarrollador de la aplicación. Para cualquier consulta sobre privacidad escribe a <a href="mailto:admin@jesuslcorominas.com">admin@jesuslcorominas.com</a>.</p>
@@ -52,7 +52,7 @@
     <li><code>api-loteria.pabloclementeperez.com</code></li>
     <li><code>api.elpais.com</code></li>
   </ul>
-  <p>La aplicación prueba las fuentes en ese orden. Las dos primeras descargan la lista completa de premios y la comparación con tus números se hace en tu móvil, así que no reciben tus números. Si esas dos fallan, la aplicación pregunta a <code>api.elpais.com</code> por cada uno de tus números, uno a uno: en ese caso El País recibe los números que juegas (no lo que juegas en cada uno, ni tu nombre ni ningún otro dato). La aplicación no guarda esas consultas en ningún servidor propio. Como en cualquier conexión a internet, esos servidores ven la dirección IP desde la que se conecta tu móvil y los datos técnicos habituales de la petición, y tratan esa información según sus propias políticas. Antes del sorteo la aplicación no hace ninguna consulta.</p>
+  <p>La aplicación prueba las fuentes en ese orden. Las dos primeras descargan la lista completa de premios y la comparación con tus números se hace en tu móvil, así que no reciben tus números. Si esas dos fallan o todavía no tienen resultados, la aplicación pregunta a <code>api.elpais.com</code> por cada uno de tus números, uno a uno: en ese caso El País recibe los números que juegas (no lo que juegas en cada uno, ni tu nombre ni ningún otro dato). La aplicación no guarda esas consultas en ningún servidor propio. Como en cualquier conexión a internet, esos servidores ven la dirección IP desde la que se conecta tu móvil y los datos técnicos habituales de la petición, y tratan esa información según sus propias políticas. Antes del sorteo la aplicación no hace ninguna consulta.</p>
 
   <h2>Notificaciones</h2>
   <p>Los avisos de premio son notificaciones locales que genera la aplicación en tu móvil. No se usa ningún servicio de notificaciones remotas ni ningún servidor del desarrollador.</p>
@@ -63,6 +63,7 @@
     <li><strong>Notificaciones:</strong> para avisarte cuando un número tiene premio o cambia su importe.</li>
     <li><strong>Servicio en primer plano (sincronización de datos):</strong> para seguir el sorteo con la aplicación cerrada y mostrar un aviso fijo con lo ganado hasta el momento.</li>
     <li><strong>Alarmas exactas:</strong> para empezar a comprobar puntualmente a las 9:00 del día del sorteo.</li>
+    <li><strong>Estado de la red, arranque del dispositivo y mantener activo:</strong> los añaden las bibliotecas de Android que programan las comprobaciones en segundo plano (WorkManager), para saber si hay conexión, volver a programar las tareas tras reiniciar el móvil y terminarlas sin que el móvil se duerma a mitad.</li>
   </ul>
 
   <h2>Lo que no hace la aplicación</h2>

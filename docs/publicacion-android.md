@@ -63,7 +63,7 @@ suben a mano en Play Console (Crecimiento → Presencia en la tienda → Ficha p
 La app no tiene servidor propio, cuentas ni anuncios. Lo que sí hay es el SDK de reconocimiento de
 texto de Google (ML Kit, `com.google.mlkit:text-recognition`), que envía a Google datos de
 diagnóstico, y la última fuente de resultados (El País) recibe los números del usuario cuando las otras dos
-fallan (`ElPaisSource` consulta `?n=<número>` por cada uno). Por eso el formulario **no** puede decir que
+fallan o aún no tienen datos (`ElPaisSource` consulta `?n=<número>` por cada uno). Por eso el formulario **no** puede decir que
 la app no recoge datos. Respuestas:
 
 | Pregunta | Respuesta |
@@ -73,7 +73,7 @@ la app no recoge datos. Respuestas:
 | ¿Puede el usuario pedir que se borren sus datos? | No aplica: el desarrollador no guarda datos fuera del móvil y no hay cuentas a las que asociarlos |
 | Información y rendimiento de la app → **Diagnóstico** | Recogido por ML Kit. Finalidad: **Analítica**. No compartido. Tratamiento efímero: no. Obligatorio |
 | Identificadores → **Dispositivo u otros ID** | Recogido por ML Kit. Finalidad: **Analítica**. No compartido. Obligatorio |
-| Actividad en la app → **Otro contenido generado por el usuario** (los números que juega) | Recogido y **compartido** con El País solo cuando fallan las otras fuentes. Finalidad: **Funcionalidad de la app**. Tratamiento efímero: sí (la app no lo guarda fuera del móvil). Obligatorio |
+| Actividad en la app → **Otro contenido generado por el usuario** (los números que juega) | Recogido y **compartido** con El País solo cuando las otras fuentes fallan o aún no tienen datos. Finalidad: **Funcionalidad de la app**. Tratamiento efímero: sí (la app no lo guarda fuera del móvil). Obligatorio |
 | Resto de tipos (ubicación, información personal, financiera, salud, mensajes, fotos y vídeos, audio, archivos, calendario, contactos, navegación web) | No recogidos |
 
 Notas para rellenarlo:
@@ -108,7 +108,8 @@ o más, por lo que la ficha no entra en el programa «Diseñada para familias».
 ### Permisos declarados
 
 Internet, notificaciones, servicio en primer plano (`dataSync`, para seguir el sorteo con la app
-cerrada) y alarmas exactas (para empezar a las 9:00). En el formulario de servicios en primer plano,
+cerrada) y alarmas exactas (para empezar a las 9:00). WorkManager añade al manifiesto fusionado
+`ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` y `WAKE_LOCK`; la política los explica. En el formulario de servicios en primer plano,
 el tipo es sincronización de datos. La app no pide permiso de cámara ni de fotos: la foto la hace la
 app de cámara del sistema y la galería usa el selector de fotos del sistema.
 
