@@ -57,7 +57,13 @@ internal class ElPaisSource(
 
     private suspend fun call(url: String): JsonObject {
         val response = client.get(url)
-        if (!response.status.isSuccess()) throw UnexpectedResponseException(name, "HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) {
+            throw UnexpectedResponseException(
+                name,
+                "HTTP ${response.status.value}",
+                UnexpectedResponseException.Reason.HttpStatus(response.status.value),
+            )
+        }
         val body = response.bodyAsText()
         val json = body.substringAfter('=', missingDelimiterValue = "").trim()
         return parseJsonObject(name, json)
