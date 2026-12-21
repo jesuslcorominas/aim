@@ -280,7 +280,7 @@ private fun ScanRowFields(
                 label = { Text("Número") },
                 singleLine = true,
                 isError = error != null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
                 textStyle =
                     TextStyle(
                         fontFamily = NumberFamily,
