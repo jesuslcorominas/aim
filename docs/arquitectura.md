@@ -59,8 +59,9 @@ retención del 20 % por encima de 40.000 € por décimo).
 - `tickets/`: `TicketsViewModel` (estado de pantalla, bucle de comprobación cada 5 minutos mientras la
   pantalla está visible), `TicketsUiMapper` (textos en español), `TicketsScreen`, `TicketFormSheet`
   (alta y edición a mano), `DuplicateHint` (aviso de número repetido, en el formulario y en la
-  revisión del escaneo) y `AddSource`/`AddSourceStore` (la forma de añadir que el usuario fijó,
-  guardada en el móvil).
+  revisión del escaneo), `AddSource`/`AddSourceStore` (la forma de añadir que el usuario fijó,
+  guardada en el móvil) y `TicketSort`/`TicketSortStore` (los órdenes de la lista y el elegido,
+  también guardado en el móvil). `TicketsUiMapper` ordena los `Ticket` antes de mapearlos.
 - `scan/`: `rememberTicketScanner` (`expect`: ML Kit en Android, Vision en iOS, nada en la JVM),
   `ScanReviewMapper` (en `ScanReview.kt`) y las hojas de elegir forma de añadir, leyendo y revisión
   (`ScanSheets.kt`).

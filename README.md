@@ -21,7 +21,8 @@ te avisa con una notificación cuando alguno tiene premio.
   cambia el importe. En Android sigue el sorteo con la app cerrada; en iOS, solo con la app abierta
   o cuando el sistema le deja ejecutarse ([segundo plano](docs/segundo-plano.md)).
 - La lista muestra cada número con lo jugado y su premio, con los totales jugado y ganado, y permite
-  editar y eliminar.
+  editar y eliminar. Se puede ordenar por número, por cantidad jugada o por premio (el orden por
+  defecto, con los pendientes de comprobar al final); la elección se guarda en el móvil.
 
 No hay backend propio, cuentas ni notificaciones push: tus números se guardan solo en el móvil.
 [Política de privacidad](https://jesuslcorominas.github.io/aim/privacidad.html).
@@ -116,8 +117,8 @@ La versión de la app está en `gradle.properties` (`app.versionName`, `app.vers
 - `release.yml` (PRs a `main`): `Tests & Lint`.
 - `publish-android.yml` (merge en `main`): bundle firmado y subida a la pista interna de Google Play
   ([publicación](docs/publicacion-android.md)).
-- `post-release.yml` (merge en `main`): crea la release de GitHub y la PR que sincroniza `main` con
-  `develop`.
+- `post-release.yml` (merge en `main`): crea la release de GitHub si la PR viene de `release/*` y
+  siempre abre la PR que sincroniza `main` con `develop`.
 - `pages.yml` (push a `main` que toque `site/**`): publica `site/` en GitHub Pages, donde está la
   política de privacidad.
 - `branch-cleanup.yml`: borra la rama de una PR fusionada.
