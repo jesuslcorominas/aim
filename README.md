@@ -3,77 +3,124 @@
 *Am I millionaire?* App para Android e iOS que comprueba tus números de la **Lotería de Navidad** y
 te avisa con una notificación cuando alguno tiene premio.
 
-- Añades tus números (5 cifras) y cuánto juegas en cada uno: décimo, participación o billete. También
-  puedes escanear el décimo o la papeleta con la cámara (ver `docs/escaneo-de-boletos.md`).
-- Cada 5 minutos se comprueban todos contra los resultados del sorteo, también los que ya tienen
-  premio, porque un número puede acumular varios (premio principal, aproximaciones, centena,
-  terminaciones, reintegro).
-- La notificación sale la primera vez que un número tiene premio y otra vez solo si cambia el
-  importe.
-- El listado muestra cada número con lo jugado y su premio, con opción de editar y eliminar.
+> **App no oficial.** No está afiliada a SELAE (Sociedad Estatal Loterías y Apuestas del Estado) ni
+> a Loterías y Apuestas del Estado, ni cuenta con su respaldo. Los resultados salen de fuentes
+> públicas y pueden tener retraso o errores: la referencia es siempre la lista oficial.
 
-Estado: primera versión, lista para la prueba interna en Google Play. Rama base: `develop`.
+## Qué hace
+
+- Añades tus números (5 cifras) y cuánto juegas en cada uno: décimo, participación o billete. Puedes
+  escribirlos a mano o hacer una foto del décimo o la papeleta (cámara o galería); la foto se lee en
+  el móvil y revisas el resultado antes de guardarlo ([escaneo](docs/escaneo-de-boletos.md)).
+- Si un número ya está en la lista, lo jugado se suma y la app te avisa antes de guardar.
+- El 22 de diciembre, de 9:00 a 14:30, comprueba todos tus números cada 5 minutos contra los
+  resultados del sorteo ([fuentes](docs/fuentes-de-resultados.md)); después, cuando lo pides. Un número puede acumular varios
+  premios (principal, aproximaciones, centena, terminaciones, reintegro). Antes del sorteo no
+  consulta nada y muestra la cuenta atrás.
+- Te avisa con una notificación local la primera vez que un número tiene premio y otra vez solo si
+  cambia el importe. En Android sigue el sorteo con la app cerrada; en iOS, solo con la app abierta
+  o cuando el sistema le deja ejecutarse ([segundo plano](docs/segundo-plano.md)).
+- La lista muestra cada número con lo jugado y su premio, con los totales jugado y ganado, y permite
+  editar y eliminar.
+
+No hay backend propio, cuentas ni notificaciones push: tus números se guardan solo en el móvil.
+[Política de privacidad](https://jesuslcorominas.github.io/aim/privacidad.html).
+
+Estado: la versión 1.0.1 está en la pista de prueba interna de Google Play. iOS no tiene flujo de
+publicación en este repo: se compila y se prueba en el simulador.
 
 ## Plataformas y stack
 
 | | |
 |---|---|
-| Plataformas | Android (minSdk 26) e iOS (18.5+) |
+| Plataformas | Android 8.0 o superior (minSdk 26, targetSdk 36) e iOS 18.5 o superior |
 | Lenguaje | Kotlin Multiplatform 2.4 |
 | UI | Compose Multiplatform 1.12 (Material 3) |
 | Red | Ktor 3 (OkHttp en Android, Darwin en iOS) |
 | DI | Koin 4 |
-| Almacenamiento | multiplatform-settings (SharedPreferences / NSUserDefaults) |
-| Segundo plano | Servicio en primer plano durante el sorteo y WorkManager (Android), Background App Refresh y aviso a las 9:00 (iOS) |
+| Almacenamiento | multiplatform-settings (SharedPreferences / NSUserDefaults), un documento JSON |
+| Escaneo | ML Kit Text Recognition (Android) y Vision (iOS), en el dispositivo |
+| Segundo plano | Servicio en primer plano y WorkManager (Android); Background App Refresh y aviso a las 9:00 (iOS) |
 | Tests | kotlin-test, coroutines-test, Ktor MockEngine; cobertura con Kover |
-
-No hay backend propio ni notificaciones push: las notificaciones son locales y las lanza la propia
-app tras cada comprobación ([por qué](docs/segundo-plano.md)).
 
 ## Módulos
 
 ```
-core/        Modelo y casos de uso. Kotlin puro (sin Compose, Ktor ni APIs de plataforma).
+core/        Modelo, casos de uso y lector de boletos. Kotlin puro (sin Compose, Ktor ni APIs de plataforma).
 data/        Fuentes de resultados (SELAE, réplica de RTVE, El País) y almacenamiento local.
-ui/          Pantallas Compose, ViewModel, DI y notificadores de cada plataforma.
-androidApp/  App Android: Activity, Application, servicio del sorteo y workers de WorkManager.
+ui/          Pantallas Compose, ViewModel, DI, notificadores y escáner de cada plataforma.
+androidApp/  App Android: Application, Activity, servicio del sorteo y trabajos de WorkManager.
 iosApp/      App iOS (SwiftUI + framework AimUi): arranque y tarea de segundo plano.
 ```
 
-Detalle en [docs/arquitectura.md](docs/arquitectura.md); fuentes de datos en
-[docs/fuentes-de-resultados.md](docs/fuentes-de-resultados.md); diseño en
-[docs/diseno/DESIGN.md](docs/diseno/DESIGN.md).
+Dependencias: `androidApp`/`iosApp` → `ui` → `data` → `core`. Detalle en
+[docs/arquitectura.md](docs/arquitectura.md).
 
-## Compilar y ejecutar
+## Compilar y probar
 
-Requisitos: JDK 17, Android SDK (compileSdk 37) y, para iOS, Xcode con simulador.
+Requisitos: JDK 17, Android SDK con la plataforma 37 y, para iOS, Xcode con un simulador de iOS 18.5
+o superior. Todos los comandos, desde la raíz del repo.
+
+Android:
 
 ```bash
-./gradlew :androidApp:installDebug          # Android en el dispositivo o emulador conectado
-./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest   # tests en la JVM
-./gradlew iosSimulatorArm64Test             # tests en el simulador de iOS
-./gradlew ktlintCheck                       # estilo
-./gradlew koverHtmlReport                   # cobertura en build/reports/kover/html
+./gradlew :androidApp:assembleDebug      # APK debug
+./gradlew :androidApp:installDebug       # instala la debug en el dispositivo o emulador conectado
+./gradlew :androidApp:assembleRelease    # release con R8 (sin firmar si no hay keystore)
+./gradlew :androidApp:bundleRelease      # AAB para Play (firma con keystore.properties o KEYSTORE_*)
 ```
 
-iOS: abre `iosApp/iosApp.xcodeproj` en Xcode y ejecuta el esquema `iosApp`; la fase de build llama a
+iOS: abre `iosApp/iosApp.xcodeproj` en Xcode y ejecuta el esquema `iosApp`, o compila para el
+simulador desde la terminal. La fase «Compile Kotlin Framework» llama a
 `./gradlew :ui:embedAndSignAppleFrameworkForXcode`.
+
+```bash
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+```
+
+Tests, lint y cobertura:
+
+```bash
+./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest   # tests en la JVM (lo que corre la CI en Linux)
+./gradlew iosSimulatorArm64Test                     # tests de core y data en el simulador de iOS
+./gradlew ktlintCheck                               # estilo (el mismo check que la CI)
+./gradlew ktlintFormat                              # corrige el estilo que se pueda
+./gradlew koverHtmlReport                           # cobertura en build/reports/kover/html/index.html
+```
+
+La versión de la app está en `gradle.properties` (`app.versionName`, `app.versionCode`); en iOS,
+`MARKETING_VERSION` del proyecto Xcode.
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/arquitectura.md](docs/arquitectura.md) | Módulos, paquetes y clases principales, cómo se calculan los premios y cómo se evita que dos comprobaciones se pisen. |
+| [docs/segundo-plano.md](docs/segundo-plano.md) | Cuándo se consulta, la ventana del 22 de diciembre, el servicio y WorkManager en Android, lo que permite iOS y por qué no hay push. |
+| [docs/escaneo-de-boletos.md](docs/escaneo-de-boletos.md) | Cómo se lee la foto de un décimo o una papeleta en el móvil y las reglas del lector de números e importes. |
+| [docs/fuentes-de-resultados.md](docs/fuentes-de-resultados.md) | Las tres fuentes de resultados, en qué orden se consultan, qué devuelve cada una y el log `AimSources` de Android. |
+| [docs/publicacion-android.md](docs/publicacion-android.md) | Firma, publicación en Google Play, ficha de la tienda, formulario de seguridad de los datos y política de privacidad. |
+| [docs/diseno/DESIGN.md](docs/diseno/DESIGN.md) | Sistema de diseño: tono, tokens de color, tipografía, pantallas e icono. |
 
 ## CI
 
-- `pr-checks.yml` (PRs a `develop`): ktlint, tests con cobertura (comentario en la PR), build de
-  Android y build de iOS en simulador; el check requerido es `CI Gate`. El job de lint también
-  ejecuta `distribution/play/tools/check_play_assets.py`, que comprueba las imágenes y los textos de
-  la ficha de Google Play.
-- `pr-agent.yml`: revisión automática de la PR con PR-Agent (consultiva, no bloquea).
+- `pr-checks.yml` (PRs a `develop`): ktlint y la comprobación de la ficha de Play
+  (`distribution/play/tools/check_play_assets.py` y sus tests), tests en la JVM con cobertura
+  (comentario en la PR), build de Android debug y release, y tests y build de iOS en simulador. El
+  check requerido es `CI Gate`.
+- `pr-agent.yml`: revisión automática de la PR con PR-Agent; es consultiva y no bloquea.
+- `develop-build.yml` (merge en `develop`): `./gradlew build` completo en macOS; si falla, abre una
+  issue.
+- `create-release-pr.yml` (push a `release/**`): abre la PR de la release contra `main`.
 - `release.yml` (PRs a `main`): `Tests & Lint`.
-- `publish-android.yml` (merge en `main`): bundle firmado y subida a la pista interna de Google Play.
-  Ver [docs/publicacion-android.md](docs/publicacion-android.md).
-- `pages.yml` (push a `main` que toque `site/**`): publica en GitHub Pages la política de privacidad
-  (`site/privacidad.html`). Hay que activar Pages una vez en los ajustes del repo; ver
-  [docs/publicacion-android.md](docs/publicacion-android.md).
-- `create-release-pr.yml`, `post-release.yml`, `branch-cleanup.yml`, `develop-build.yml`: flujo de
-  releases y mantenimiento, igual que en el resto de proyectos.
+- `publish-android.yml` (merge en `main`): bundle firmado y subida a la pista interna de Google Play
+  ([publicación](docs/publicacion-android.md)).
+- `post-release.yml` (merge en `main`): crea la release de GitHub y la PR que sincroniza `main` con
+  `develop`.
+- `pages.yml` (push a `main` que toque `site/**`): publica `site/` en GitHub Pages, donde está la
+  política de privacidad.
+- `branch-cleanup.yml`: borra la rama de una PR fusionada.
 
 ## Licencia
 

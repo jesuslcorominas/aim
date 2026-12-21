@@ -1,7 +1,10 @@
 # Escaneo de boletos
 
-El botón «AÑADIR» ofrece hacer una foto del décimo o de la papeleta, elegirla de la galería o
-escribir el número a mano; con foto, la app lee los números. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
+El botón «AÑADIR» abre la hoja «Añadir número», que ofrece hacer una foto del décimo o de la
+papeleta, elegirla de la galería o escribir el número a mano; con foto, la app lee los números. La
+opción de foto solo sale si el móvil tiene cámara. Con la casilla «Usar siempre esta forma», la
+elección queda guardada en el móvil y el botón va directo a ella («AÑADIR CON FOTO», «AÑADIR DE
+GALERÍA» o «AÑADIR A MANO»); una pulsación larga en el botón la olvida. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
 
 ## Cómo funciona
 
@@ -32,7 +35,7 @@ escribir el número a mano; con foto, la app lee los números. La lectura se hac
 | «Juega X €» con varios números y sin reparto | Importe en blanco y aviso «Juegas X € en total: indica cuánto va a cada número» |
 | Número e importe en la misma línea | Ese importe para ese número |
 | Importe en letra («DOS EUROS CON CINCUENTA CÉNTIMOS»), también en la línea siguiente a «juega» | 2,50 € |
-| Solo «Precio» (o «Total») y «Donativo» | Jugado = precio − donativo |
+| Sin «juega», con «Precio» (o «Importe», «Valor», «Total») y «Donativo», y el precio mayor que el donativo | Jugado = precio − donativo |
 | «Donativo X €» | Se muestra y **no** cuenta como jugado |
 
 Un número son 5 cifras que no tocan otras cifras (los códigos de barras y series largas no cuentan);
@@ -44,8 +47,10 @@ números de esas líneas.
   cifras grandes de las papeletas salen a menudo con huecos al azar («444 76»).
 - **Cifras con huecos raros**: una línea que solo tiene cifras y espacios, 5 cifras en total, es un
   número.
-- **Número de serie de la papeleta** («Nº Participación», «Papeleta Nº», «Nº de talonario»): el
-  número de esa línea o de la siguiente no es del sorteo.
+- **Número de serie de la papeleta** («Nº Participación», «Papeleta Nº», «Nº de talonario»,
+  «Nº de boleto», «Referencia Nº»): el número de esa línea o de la siguiente no es del sorteo.
+- **Tipo desconocido**: si el texto no dice si es décimo, billete o papeleta, se aplican las reglas
+  de la papeleta.
 
 ## Pendiente de comprobar
 
