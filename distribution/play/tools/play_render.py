@@ -65,6 +65,19 @@ def wrap(draw, text, f, max_width):
     return lines
 
 
+def balanced_wrap(draw, text, f, max_width):
+    """Same number of lines as the greedy wrap, with the narrowest width that keeps it, so no word is left alone."""
+    count = len(wrap(draw, text, f, max_width))
+    lo, hi = 1, int(max_width)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if len(wrap(draw, text, f, mid)) <= count:
+            hi = mid
+        else:
+            lo = mid + 1
+    return wrap(draw, text, f, hi)
+
+
 def fit_font(draw, text, max_width, start, weight, floor=12):
     size = start
     while size > floor and text_width(draw, text, font(size, weight)) > max_width:
@@ -141,7 +154,9 @@ def render_screenshots():
         canvas = Image.new("RGB", SHOT_SIZE, BLUE)
         draw = ImageDraw.Draw(canvas)
         hf = font(76, 700)
-        lines = wrap(draw, entry["headline"], hf, w - 140)
+        lines = []
+        for part in entry["headline"].split("\n"):
+            lines += balanced_wrap(draw, part, hf, w - 140)
         line_h = int(hf.size * 1.15)
         y = 90
         for line in lines:

@@ -96,9 +96,7 @@ jobs:
       - name: Test Play listing check
         run: python3 -m unittest discover -s distribution/play/tools -p 'test_*.py'
 
-      # se activa al añadir los recursos
       - name: Check Play listing
-        if: false
         run: python3 distribution/play/tools/check_play_assets.py
 
 
