@@ -62,26 +62,32 @@ suben a mano en Play Console (Crecimiento → Presencia en la tienda → Ficha p
 
 La app no tiene servidor propio, cuentas ni anuncios. Lo que sí hay es el SDK de reconocimiento de
 texto de Google (ML Kit, `com.google.mlkit:text-recognition`), que envía a Google datos de
-diagnóstico. Por eso el formulario **no** puede decir que la app no recoge datos. Respuestas:
+diagnóstico, y la última fuente de resultados (El País) recibe los números del usuario cuando las otras dos
+fallan (`ElPaisSource` consulta `?n=<número>` por cada uno). Por eso el formulario **no** puede decir que
+la app no recoge datos. Respuestas:
 
 | Pregunta | Respuesta |
 |---|---|
 | ¿Recoge o comparte la app algún tipo de dato obligatorio? | Sí |
 | ¿Están todos los datos cifrados en tránsito? | Sí (HTTPS) |
-| ¿Puede el usuario pedir que se borren sus datos? | No aplica: los datos del usuario no salen del móvil y los datos de ML Kit no se pueden asociar a una cuenta (no hay cuentas) |
+| ¿Puede el usuario pedir que se borren sus datos? | No aplica: el desarrollador no guarda datos fuera del móvil y no hay cuentas a las que asociarlos |
 | Información y rendimiento de la app → **Diagnóstico** | Recogido por ML Kit. Finalidad: **Analítica**. No compartido. Tratamiento efímero: no. Obligatorio |
 | Identificadores → **Dispositivo u otros ID** | Recogido por ML Kit. Finalidad: **Analítica**. No compartido. Obligatorio |
-| Resto de tipos (ubicación, información personal, financiera, salud, mensajes, fotos y vídeos, audio, archivos, calendario, contactos, actividad en la app, navegación web) | No recogidos |
+| Actividad en la app → **Otro contenido generado por el usuario** (los números que juega) | Recogido y **compartido** con El País solo cuando fallan las otras fuentes. Finalidad: **Funcionalidad de la app**. Tratamiento efímero: sí (la app no lo guarda fuera del móvil). Obligatorio |
+| Resto de tipos (ubicación, información personal, financiera, salud, mensajes, fotos y vídeos, audio, archivos, calendario, contactos, navegación web) | No recogidos |
 
 Notas para rellenarlo:
 
-- Los números y lo jugado se guardan solo en el dispositivo y no se transmiten, por lo que no cuentan
-  como datos recogidos.
+- Los números y lo jugado se guardan solo en el dispositivo. Lo jugado no se transmite nunca; los números
+  solo en la consulta a El País descrita arriba. Al rellenar el formulario, revisa en la ayuda de Play
+  las definiciones de «recogido», «compartido» y «efímero» por si han cambiado.
 - Las imágenes del boleto y el texto reconocido no salen del dispositivo, según la divulgación de
   ML Kit para Play (<https://developers.google.com/ml-kit/android-data-disclosure>, mayo de 2025).
   Conviene releerla si se sube la versión de ML Kit (hoy 16.0.1).
-- Las consultas de resultados (`www.loteriasyapuestas.es`, `api-loteria.pabloclementeperez.com` y
-  `api.elpais.com`) no llevan datos del usuario.
+- Las consultas a `www.loteriasyapuestas.es` y `api-loteria.pabloclementeperez.com` descargan la lista
+  completa y no llevan datos del usuario. `api.elpais.com` es el último recurso y recibe cada número.
+  Si algún día se cambia ese fallback para no enviar los números, hay que actualizar este formulario,
+  la política (`site/privacidad.html`) y la ficha (`full_description.txt`).
 - La copia de seguridad de Android (`allowBackup`) la hace el propio sistema con la cuenta del
   usuario y no cuenta como recogida por el desarrollador.
 
