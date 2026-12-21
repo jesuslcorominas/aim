@@ -15,6 +15,8 @@ data class TicketsUiState(
     val form: TicketForm? = null,
     /** The way of adding the user chose to keep, or null to be asked every time. */
     val addSource: AddSource? = null,
+    /** How the list is ordered; [items] already come in this order. */
+    val sort: TicketSort = TicketSort.DEFAULT,
     val pendingDelete: String? = null,
     /** Reading the text of a photo. */
     val scanning: Boolean = false,

@@ -35,10 +35,11 @@ class TicketsViewModel(
     private val deleteTicket: DeleteTicketUseCase,
     private val checkTickets: CheckTicketsUseCase,
     private val addSources: AddSourceStore,
+    private val sorts: TicketSortStore,
     private val clock: Clock = Clock.System,
     private val checkInterval: Duration = DrawCalendar.CHECK_INTERVAL,
 ) : ViewModel() {
-    private val local = MutableStateFlow(TicketsUiState(addSource = addSources.remembered))
+    private val local = MutableStateFlow(TicketsUiState(addSource = addSources.remembered, sort = sorts.selected))
 
     // Refreshes "comprobado hace N min" without a new check.
     private val tick = MutableStateFlow(0L)
@@ -46,10 +47,11 @@ class TicketsViewModel(
 
     val state: StateFlow<TicketsUiState> =
         combine(repository.state, local, tick) { app, ui, _ ->
-            TicketsUiMapper.map(app, clock.now().toEpochMilliseconds()).copy(
+            TicketsUiMapper.map(app, clock.now().toEpochMilliseconds(), ui.sort).copy(
                 checking = ui.checking,
                 form = ui.form,
                 addSource = ui.addSource,
+                sort = ui.sort,
                 pendingDelete = ui.pendingDelete,
                 scanning = ui.scanning,
                 scanReview = ui.scanReview,
@@ -107,6 +109,12 @@ class TicketsViewModel(
     fun onAddSourceForgotten() {
         addSources.remembered = null
         local.value = local.value.copy(addSource = null)
+    }
+
+    /** The user picked how to order the list; it is kept for the next time the app opens. */
+    fun onSortChange(sort: TicketSort) {
+        sorts.selected = sort
+        local.value = local.value.copy(sort = sort)
     }
 
     fun onAddClick() {

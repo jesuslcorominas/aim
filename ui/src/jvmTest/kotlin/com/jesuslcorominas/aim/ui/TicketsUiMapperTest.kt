@@ -5,6 +5,7 @@ import com.jesuslcorominas.aim.core.model.DrawStatus
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.TicketError
+import com.jesuslcorominas.aim.ui.tickets.TicketSort
 import com.jesuslcorominas.aim.ui.tickets.TicketsUiMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,6 +81,67 @@ class TicketsUiMapperTest {
         assertEquals("35 €", ui.totalPlayed)
         assertEquals("20 €", ui.totalWon)
         assertTrue(ui.live)
+    }
+
+    // Added in a mixed order: prizes of different size, refunds, no prize, never checked and repeated amounts.
+    private val mixed =
+        AppState(
+            listOf(
+                Ticket("90000", 2_000),
+                Ticket("20000", 2_000, 0),
+                Ticket("60000", 2_000, 2_000),
+                Ticket("00500", 500),
+                Ticket("30000", 2_000, 125_000),
+                Ticket("40000", 1_000, 0),
+                Ticket("50000", 2_000, 2_000),
+                Ticket("10000", 4_000, 125_000),
+            ),
+            DrawStatus.OFFICIAL,
+        )
+
+    private fun numbers(sort: TicketSort) = TicketsUiMapper.map(mixed, 0, sort).items.map { it.number }
+
+    @Test
+    fun sortsByNumberAscending() {
+        assertEquals(
+            listOf("00500", "10000", "20000", "30000", "40000", "50000", "60000", "90000"),
+            numbers(TicketSort.NUMBER),
+        )
+    }
+
+    @Test
+    fun sortsByPlayedDescendingWithTiesByNumber() {
+        assertEquals(
+            listOf("10000", "20000", "30000", "50000", "60000", "90000", "40000", "00500"),
+            numbers(TicketSort.PLAYED),
+        )
+    }
+
+    @Test
+    fun sortsByPrizeDescendingWithPendingLast() {
+        assertEquals(
+            listOf("10000", "30000", "50000", "60000", "20000", "40000", "00500", "90000"),
+            numbers(TicketSort.PRIZE),
+        )
+    }
+
+    @Test
+    fun sortsByPrizeByDefault() {
+        assertEquals(numbers(TicketSort.PRIZE), TicketsUiMapper.map(mixed, 0).items.map { it.number })
+        assertEquals(TicketSort.PRIZE, TicketSort.DEFAULT)
+    }
+
+    @Test
+    fun sortingOnlyChangesTheOrderOfTheRows() {
+        val byNumber = TicketsUiMapper.map(mixed, 0, TicketSort.NUMBER)
+        TicketSort.entries.forEach { sort ->
+            val ui = TicketsUiMapper.map(mixed, 0, sort)
+            assertEquals(byNumber.totalPlayed, ui.totalPlayed)
+            assertEquals(byNumber.totalWon, ui.totalWon)
+            assertEquals(byNumber.playedByNumber, ui.playedByNumber)
+            assertEquals(byNumber.items.toSet(), ui.items.toSet())
+            assertTrue(TicketsUiMapper.map(AppState(), 0, sort).items.isEmpty())
+        }
     }
 
     @Test
