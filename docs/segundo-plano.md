@@ -19,6 +19,19 @@ comprobación automática devuelve `OutsideWindow` sin hacer ninguna petición. 
 consulta lo que pide el usuario: el botón de refrescar de la cabecera, guardar un número o confirmar
 un escaneo.
 
+## De un año al siguiente
+
+El ciclo de un sorteo va del 1 de julio al 30 de junio (en UTC): los premios de diciembre se mantienen
+hasta entonces. La primera comprobación del ciclo nuevo, automática o manual, olvida los premios, lo
+notificado y el estado del sorteo anterior, y conserva los números y lo jugado. Se guarda aunque el
+sorteo no haya empezado (`BeforeDraw`), y así un número que repite el importe del año anterior se vuelve
+a notificar. `OutsideWindow` sigue sin guardar nada. Si no ha habido ninguna comprobación en el ciclo
+nuevo, el servicio arranca igualmente a las 9:00 del 22: la lista oficial del año anterior no cuenta.
+
+El ciclo depende de la fecha del móvil. Si está mal puesta y cae en otro ciclo, una comprobación puede
+borrar los premios (nunca los números); con la fecha corregida, una comprobación manual los recupera
+mientras las fuentes publiquen ese sorteo, y se notifican otra vez.
+
 ## Notificaciones locales
 
 Las notificaciones son **locales**: las lanza la propia app cuando una comprobación encuentra un

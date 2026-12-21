@@ -27,7 +27,9 @@ Kotlin puro, solo `commonMain`.
   (número o importe no válido, número repetido al editar, número que ya no existe) o `null` si todo
   fue bien, en lugar de lanzar excepciones. `DrawCalendar` tiene las horas del sorteo: inicio el 22
   de diciembre a las 9:00 de Madrid, fin de las comprobaciones automáticas a las 14:30 y el intervalo
-  de 5 minutos; hasta junio, el sorteo que cuenta es el del año anterior.
+  de 5 minutos; hasta junio, el sorteo que cuenta es el del año anterior. `DrawCycle.kt` tiene dos
+  funciones puras sobre `AppState`: `forDrawAt` (el estado sin lo que quede de un sorteo anterior) e
+  `isWatchDue` (si toca seguir el sorteo).
 - `util/`: `Money` (formato y lectura de importes; como mucho 20.000 € por número, también al
   sumar) y `TicketNumber` (validar y normalizar un número de 5 cifras).
 - `scan/`: `TicketTextParser` (números e importes del texto de una foto), `TextLines` (junta en
@@ -39,6 +41,13 @@ décimo de cada uno y decide qué notificar: un número con premio se notifica s
 jugado) es distinto del último notificado. Si un premio desaparece (corrección de la lista
 provisional) se olvida, y se vuelve a notificar si reaparece. Es un `single` de Koin con un `Mutex`:
 la comprobación de la pantalla, la del servicio y las de WorkManager nunca se solapan.
+
+La misma instalación sirve para el sorteo del año siguiente. El sorteo al que pertenece lo guardado se
+deduce de la última comprobación con éxito (`lastCheckEpochMillis`), sin ningún campo extra en el JSON.
+Si es de otro sorteo, `forDrawAt` conserva los números y lo jugado y olvida premios, notificaciones,
+estado del sorteo y última comprobación; no se guarda histórico. `CheckTicketsUseCase` lo guarda en la
+primera comprobación del ciclo nuevo; `TicketsUiMapper` y `DrawWatch` lo aplican también al leer, así
+que nunca usan premios del año anterior.
 
 Todos los importes van en céntimos (`Long`). Los premios se publican por décimo de 20 € y son
 proporcionales a lo jugado: `premio = premioPorDécimo × jugado / 20 €`. Son importes brutos (sin la

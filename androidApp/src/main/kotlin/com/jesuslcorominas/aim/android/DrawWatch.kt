@@ -3,6 +3,7 @@ package com.jesuslcorominas.aim.android
 import android.Manifest
 import android.app.AlarmManager
 import android.app.ForegroundServiceStartNotAllowedException
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -24,10 +25,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jesuslcorominas.aim.core.model.AppState
-import com.jesuslcorominas.aim.core.model.DrawStatus
 import com.jesuslcorominas.aim.core.repository.TicketRepository
 import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
 import com.jesuslcorominas.aim.core.usecase.DrawCalendar
+import com.jesuslcorominas.aim.core.usecase.forDrawAt
+import com.jesuslcorominas.aim.core.usecase.isWatchDue
 import com.jesuslcorominas.aim.core.util.Money
 import com.jesuslcorominas.aim.ui.tickets.TicketsUiMapper
 import kotlinx.coroutines.CoroutineScope
@@ -78,11 +80,7 @@ object DrawWatch : KoinComponent {
     fun isDue(
         state: AppState,
         nowEpochMillis: Long = System.currentTimeMillis(),
-    ): Boolean =
-        state.tickets.isNotEmpty() &&
-            DrawCalendar.upcomingDrawStart(nowEpochMillis) == null &&
-            !DrawCalendar.isAutoCheckOver(nowEpochMillis) &&
-            state.drawStatus != DrawStatus.OFFICIAL
+    ): Boolean = state.isWatchDue(nowEpochMillis)
 
     /** From a visible activity: starts the service if the draw is on, or arms its start if it is still to come. */
     suspend fun onAppVisible(context: Context) {
@@ -147,16 +145,21 @@ object DrawWatch : KoinComponent {
     fun ongoing(
         context: Context,
         state: AppState,
-    ) = NotificationCompat
-        .Builder(context, CHANNEL_ID)
-        .setSmallIcon(android.R.drawable.star_on)
-        .setContentTitle("Siguiendo el sorteo · ganado ${Money.format(state.tickets.sumOf { it.prizeCents ?: 0 })}")
-        .setContentText(TicketsUiMapper.status(state, System.currentTimeMillis()))
-        .setOngoing(true)
-        .setOnlyAlertOnce(true)
-        .setContentIntent(openApp(context))
-        .addAction(0, "Detener", stopIntent(context))
-        .build()
+    ): Notification {
+        val now = System.currentTimeMillis()
+        val current = state.forDrawAt(now)
+        val won = Money.format(current.tickets.sumOf { it.prizeCents ?: 0 })
+        return NotificationCompat
+            .Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.star_on)
+            .setContentTitle("Siguiendo el sorteo · ganado $won")
+            .setContentText(TicketsUiMapper.status(current, now))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openApp(context))
+            .addAction(0, "Detener", stopIntent(context))
+            .build()
+    }
 
     fun canNotify(context: Context) =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

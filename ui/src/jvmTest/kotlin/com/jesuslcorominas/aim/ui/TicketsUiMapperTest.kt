@@ -145,6 +145,28 @@ class TicketsUiMapperTest {
     }
 
     @Test
+    fun aNewDrawDoesNotShowThePrizesOfTheYearBefore() {
+        fun millis(iso: String) = Instant.parse(iso).toEpochMilliseconds()
+        listOf(DrawStatus.OFFICIAL, DrawStatus.IN_PROGRESS).forEach { status ->
+            val old = mixed.copy(drawStatus = status, lastCheckEpochMillis = millis("2026-12-22T13:00:00Z"))
+            listOf("2027-11-15T10:00:00Z", "2027-12-22T08:00:00Z").forEach { now ->
+                val ui = TicketsUiMapper.map(old, millis(now))
+                assertEquals(setOf("Pendiente de comprobar"), ui.items.map { it.prize }.toSet())
+                assertTrue(ui.items.none { it.won })
+                assertEquals("0 €", ui.totalWon)
+                assertEquals("155 €", ui.totalPlayed)
+                assertFalse(ui.live)
+                assertFalse("Lista oficial" in ui.status)
+            }
+            assertEquals("Aún sin comprobar", TicketsUiMapper.map(old, millis("2027-12-22T08:00:00Z")).status)
+            assertEquals(
+                TicketsUiMapper.map(mixed, 0).totalWon,
+                TicketsUiMapper.map(old, millis("2027-06-30T23:59:59Z")).totalWon,
+            )
+        }
+    }
+
+    @Test
     fun errorsAndFormAmounts() {
         TicketError.entries.forEach { assertTrue(TicketsUiMapper.error(it).isNotBlank()) }
         assertEquals("1250", TicketsUiMapper.amountForForm(125_000))

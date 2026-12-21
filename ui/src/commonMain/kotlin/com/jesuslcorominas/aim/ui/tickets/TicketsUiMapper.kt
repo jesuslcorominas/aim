@@ -6,6 +6,7 @@ import com.jesuslcorominas.aim.core.model.PrizeCalculator
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.DrawCalendar
 import com.jesuslcorominas.aim.core.usecase.TicketError
+import com.jesuslcorominas.aim.core.usecase.forDrawAt
 import com.jesuslcorominas.aim.core.util.Money
 
 /** Turns the domain state into the texts of the screen (Spanish only for now). */
@@ -18,15 +19,18 @@ object TicketsUiMapper {
         state: AppState,
         nowEpochMillis: Long,
         sort: TicketSort = TicketSort.DEFAULT,
-    ): TicketsUiState =
-        TicketsUiState(
-            items = state.tickets.sortedWith(sort.comparator).map { item(it, state.drawStatus) },
-            playedByNumber = state.tickets.associate { it.number to it.amountCents },
-            totalPlayed = Money.format(state.tickets.sumOf { it.amountCents }),
-            totalWon = Money.format(state.tickets.sumOf { it.prizeCents ?: 0 }),
-            status = status(state, nowEpochMillis),
-            live = state.drawStatus == DrawStatus.IN_PROGRESS,
+    ): TicketsUiState {
+        // The prizes of a previous draw are not shown, even before the first check forgets them.
+        val current = state.forDrawAt(nowEpochMillis)
+        return TicketsUiState(
+            items = current.tickets.sortedWith(sort.comparator).map { item(it, current.drawStatus) },
+            playedByNumber = current.tickets.associate { it.number to it.amountCents },
+            totalPlayed = Money.format(current.tickets.sumOf { it.amountCents }),
+            totalWon = Money.format(current.tickets.sumOf { it.prizeCents ?: 0 }),
+            status = status(current, nowEpochMillis),
+            live = current.drawStatus == DrawStatus.IN_PROGRESS,
         )
+    }
 
     fun item(
         ticket: Ticket,
