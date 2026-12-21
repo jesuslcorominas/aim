@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tickets": [
+    {"number": "27384", "amountCents": 2000, "prizePerDecimoCents": 2000000, "notifiedPrizeCents": null},
+    {"number": "51906", "amountCents": 2000, "prizePerDecimoCents": 10000, "notifiedPrizeCents": null},
+    {"number": "08115", "amountCents": 500, "prizePerDecimoCents": 2000, "notifiedPrizeCents": null},
+    {"number": "63052", "amountCents": 2000, "prizePerDecimoCents": 0, "notifiedPrizeCents": null}
+  ],
+  "drawStatus": "OFFICIAL",
+  "lastCheckEpochMillis": 0,
+  "lastCheckFailed": false
+}

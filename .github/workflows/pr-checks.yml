@@ -92,6 +92,13 @@ jobs:
       - name: Run ktlint
         run: ./gradlew ktlintCheck --no-daemon --stacktrace
 
+      # Standard-library Python only: the runner needs no pip install.
+      - name: Test Play listing check
+        run: python3 -m unittest discover -s distribution/play/tools -p 'test_*.py'
+
+      - name: Check Play listing
+        run: python3 distribution/play/tools/check_play_assets.py
+
 
   test-and-coverage:
     name: Tests & Coverage

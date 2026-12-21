@@ -55,3 +55,21 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    sin repartir), «AÑADIR OTRO NÚMERO» y «AÑADIR N». Bajo cada fila, el mismo aviso si el número ya
    está en la lista o más arriba en el mismo boleto.
 6. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."
+
+## Icono
+
+Un bombo dorado de lotería, con sus soportes y su peana, y delante un décimo inclinado: viñeta de
+bloques de color, cinco minibombos dorados donde iría el número, líneas doradas en lugar de textos,
+código de barras esquemático y talón troquelado con un check. No lleva cifras reales, estrellas ni
+emblemas.
+
+- **Colores:** dorados `#E8B84A`, `#D9A93A` y `#C8962A` con trazo `#A6761A`; papel `#FBF6E9` con borde
+  `#C9B27A`; viñeta `#2F4C7A`, `#8E3B2E` y `#E9D7A8`. Fondo del icono adaptativo: blanco `#FFFFFF`.
+- **Zona segura:** el dibujo cabe en el círculo de 66 dp del icono adaptativo, así que no se corta con
+  máscara circular.
+- **Capa monocroma:** propia, con las siluetas del bombo y del décimo y los cinco minibombos como
+  huecos, para los iconos temáticos de Android.
+- **Fuente:** la geometría está en `distribution/play/tools/play_icon.py`, que genera los dos
+  VectorDrawable (`ic_launcher_foreground.xml` y `ic_launcher_monochrome.xml`); `play_render.py`
+  dibuja con ella el icono de 512×512 de la ficha. Los XML están marcados como generados: se edita el
+  script, no los XML.

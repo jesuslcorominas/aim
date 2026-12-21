@@ -62,11 +62,16 @@ iOS: abre `iosApp/iosApp.xcodeproj` en Xcode y ejecuta el esquema `iosApp`; la f
 ## CI
 
 - `pr-checks.yml` (PRs a `develop`): ktlint, tests con cobertura (comentario en la PR), build de
-  Android y build de iOS en simulador; el check requerido es `CI Gate`.
+  Android y build de iOS en simulador; el check requerido es `CI Gate`. El job de lint también
+  ejecuta `distribution/play/tools/check_play_assets.py`, que comprueba las imágenes y los textos de
+  la ficha de Google Play.
 - `pr-agent.yml`: revisión automática de la PR con PR-Agent (consultiva, no bloquea).
 - `release.yml` (PRs a `main`): `Tests & Lint`.
 - `publish-android.yml` (merge en `main`): bundle firmado y subida a la pista interna de Google Play.
   Ver [docs/publicacion-android.md](docs/publicacion-android.md).
+- `pages.yml` (push a `main` que toque `site/**`): publica en GitHub Pages la política de privacidad
+  (`site/privacidad.html`). Hay que activar Pages una vez en los ajustes del repo; ver
+  [docs/publicacion-android.md](docs/publicacion-android.md).
 - `create-release-pr.yml`, `post-release.yml`, `branch-cleanup.yml`, `develop-build.yml`: flujo de
   releases y mantenimiento, igual que en el resto de proyectos.
 
