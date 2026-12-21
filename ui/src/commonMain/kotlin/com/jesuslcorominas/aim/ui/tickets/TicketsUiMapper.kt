@@ -17,9 +17,10 @@ object TicketsUiMapper {
     fun map(
         state: AppState,
         nowEpochMillis: Long,
+        sort: TicketSort = TicketSort.DEFAULT,
     ): TicketsUiState =
         TicketsUiState(
-            items = state.tickets.map { item(it, state.drawStatus) },
+            items = state.tickets.sortedWith(sort.comparator).map { item(it, state.drawStatus) },
             playedByNumber = state.tickets.associate { it.number to it.amountCents },
             totalPlayed = Money.format(state.tickets.sumOf { it.amountCents }),
             totalWon = Money.format(state.tickets.sumOf { it.prizeCents ?: 0 }),
