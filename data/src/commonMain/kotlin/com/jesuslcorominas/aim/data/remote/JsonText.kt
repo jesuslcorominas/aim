@@ -11,7 +11,19 @@ internal val lenientJson = Json { ignoreUnknownKeys = true }
 internal class UnexpectedResponseException(
     source: String,
     detail: String,
-) : IllegalStateException("$source: $detail")
+    val reason: Reason = Reason.UnexpectedShape,
+) : IllegalStateException("$source: $detail") {
+    /** Why the answer was refused, for the device log (no response text goes there). */
+    sealed interface Reason {
+        data class HttpStatus(
+            val code: Int,
+        ) : Reason
+
+        data object NotJson : Reason
+
+        data object UnexpectedShape : Reason
+    }
+}
 
 internal fun parseJson(
     source: String,
@@ -22,7 +34,11 @@ internal fun parseJson(
     } catch (
         @Suppress("SwallowedException") e: IllegalArgumentException,
     ) {
-        throw UnexpectedResponseException(source, "not JSON: ${body.take(80)}")
+        throw UnexpectedResponseException(
+            source,
+            "not JSON: ${body.take(80)}",
+            UnexpectedResponseException.Reason.NotJson,
+        )
     }
 
 /** A number from a JSON value written either as a number or as a string. */
@@ -34,4 +50,8 @@ internal fun parseJsonObject(
     body: String,
 ): kotlinx.serialization.json.JsonObject =
     parseJson(source, body) as? kotlinx.serialization.json.JsonObject
-        ?: throw UnexpectedResponseException(source, "not a JSON object: ${body.take(80)}")
+        ?: throw UnexpectedResponseException(
+            source,
+            "not a JSON object: ${body.take(80)}",
+            UnexpectedResponseException.Reason.NotJson,
+        )

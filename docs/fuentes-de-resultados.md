@@ -40,6 +40,31 @@ activarse solo los días del sorteo; fuera de ellos responde `{"error":1}`.
 Una petición de lista completa cada 5 minutos por dispositivo (2 peticiones en SELAE). Ninguna fuente
 publica un límite; El País pide registrarse a las apps de mucho tráfico, por eso es la última.
 
+## Log en el dispositivo (Android)
+
+Cada consulta deja en logcat, con la etiqueta fija `AimSources`, una línea por fuente consultada y
+otra al cerrar la ronda. En iOS no se registra nada.
+
+```
+adb logcat -s AimSources
+```
+
+```
+I AimSources: fuente="SELAE" resultado=error motivo=http-403 ms=412
+I AimSources: fuente="RTVE mirror" resultado=datos estado=IN_PROGRESS ms=230
+I AimSources: ronda final="RTVE mirror" estado=IN_PROGRESS
+```
+
+- `resultado`: `datos` (la fuente tiene el sorteo del año en curso; lleva `estado`), `sin-datos`
+  (responde pero aún no hay datos de este año, p. ej. el `E019` de SELAE) o `error`.
+- `motivo` de un error: `http-<código>` (p. ej. `http-403`, el bloqueo anti-bots), `no-json` (una
+  página HTML u otra respuesta que no es JSON), `respuesta-inesperada` (JSON con otra forma),
+  `timeout`, `red` (sin conexión, DNS…) u `otro`.
+- `ronda final=`: la fuente que dio los datos, o `ninguna` con `estado=NOT_STARTED` (las que
+  respondieron no tenían datos) o `error=todas-fallaron`.
+
+El log no incluye los números ni los importes del usuario, ni URLs ni el contenido de las respuestas.
+
 ## Pendiente de verificar el día del sorteo (22/12)
 
 - Si SELAE responde a la app (OkHttp/Darwin) o la bloquea.

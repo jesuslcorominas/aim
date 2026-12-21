@@ -47,7 +47,13 @@ internal class MirrorSource(
 
     private suspend fun fetch(url: String): String {
         val response = client.get(url)
-        if (!response.status.isSuccess()) throw UnexpectedResponseException(name, "HTTP ${response.status.value}")
+        if (!response.status.isSuccess()) {
+            throw UnexpectedResponseException(
+                name,
+                "HTTP ${response.status.value}",
+                UnexpectedResponseException.Reason.HttpStatus(response.status.value),
+            )
+        }
         return response.bodyAsText()
     }
 
