@@ -63,7 +63,7 @@ class TicketsViewModel(
         polling =
             viewModelScope.launch {
                 while (isActive) {
-                    check()
+                    check(manual = false)
                     var waited = Duration.ZERO
                     while (waited < checkInterval) {
                         delay(1.minutes)
@@ -80,13 +80,14 @@ class TicketsViewModel(
     }
 
     fun checkNow() {
-        viewModelScope.launch { check() }
+        viewModelScope.launch { check(manual = true) }
     }
 
-    private suspend fun check() {
+    // The screen's own polling is automatic and stops with the automatic window; what the user does is manual.
+    private suspend fun check(manual: Boolean) {
         local.value = local.value.copy(checking = true)
         try {
-            checkTickets()
+            checkTickets(manual)
         } finally {
             local.value = local.value.copy(checking = false)
         }
@@ -151,7 +152,7 @@ class TicketsViewModel(
                     local.value.copy(form = form.copy(error = TicketsUiMapper.error(error)))
                 }
             // A new number is checked straight away instead of waiting for the next round.
-            if (error == null) check()
+            if (error == null) check(manual = true)
         }
     }
 
@@ -198,7 +199,7 @@ class TicketsViewModel(
         viewModelScope.launch {
             rows.forEach { row -> addTicket(row.number, Money.parse(row.amount) ?: return@forEach) }
             local.value = local.value.copy(scanReview = null)
-            check()
+            check(manual = true)
         }
     }
 

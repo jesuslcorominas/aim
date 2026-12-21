@@ -3,6 +3,8 @@ package com.jesuslcorominas.aim.core
 import com.jesuslcorominas.aim.core.usecase.DrawCalendar
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class DrawCalendarTest {
@@ -49,5 +51,29 @@ class DrawStartTest {
     @Test
     fun januaryLooksAtTheDrawThatAlreadyHappened() {
         assertEquals(null, DrawCalendar.upcomingDrawStart(millis("2027-01-10T12:00:00Z")))
+    }
+}
+
+class AutoCheckEndTest {
+    private fun millis(iso: String) = Instant.parse(iso).toEpochMilliseconds()
+
+    @Test
+    fun automaticChecksEndAtHalfPastTwoInMadrid() {
+        assertEquals(millis("2026-12-22T13:30:00Z"), DrawCalendar.autoCheckEndEpochMillis(2026))
+    }
+
+    @Test
+    fun overFromHalfPastTwoOnTheDot() {
+        assertFalse(DrawCalendar.isAutoCheckOver(millis("2026-12-22T13:29:59Z")))
+        assertTrue(DrawCalendar.isAutoCheckOver(millis("2026-12-22T13:30:00Z")))
+    }
+
+    @Test
+    fun openBeforeTheEndAndOverUntilTheNextDraw() {
+        assertFalse(DrawCalendar.isAutoCheckOver(millis("2026-11-15T10:00:00Z")))
+        assertFalse(DrawCalendar.isAutoCheckOver(millis("2026-12-22T10:00:00Z")))
+        assertTrue(DrawCalendar.isAutoCheckOver(millis("2026-12-23T09:00:00Z")))
+        assertTrue(DrawCalendar.isAutoCheckOver(millis("2027-01-10T12:00:00Z")))
+        assertFalse(DrawCalendar.isAutoCheckOver(millis("2027-07-01T00:00:00Z")))
     }
 }

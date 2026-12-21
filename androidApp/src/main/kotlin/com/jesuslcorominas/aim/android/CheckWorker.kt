@@ -30,8 +30,9 @@ class CheckWorker(
     override suspend fun doWork(): Result {
         val outcome = checkTickets()
         // The chain re-arms itself even after a failure: the next round tries again. Before the draw it
-        // sleeps until 9:00 on the 22nd instead of waking up every 5 minutes for nothing.
-        if (tags.contains(CheckScheduler.CHAIN)) {
+        // sleeps until 9:00 on the 22nd instead of waking up every 5 minutes for nothing. After 14:30 it
+        // stops; the periodic job still wakes up but requests nothing.
+        if (tags.contains(CheckScheduler.CHAIN) && outcome !is CheckTicketsUseCase.Outcome.OutsideWindow) {
             val delay =
                 (outcome as? CheckTicketsUseCase.Outcome.BeforeDraw)
                     ?.let { (it.startsAtEpochMillis - System.currentTimeMillis()).milliseconds }

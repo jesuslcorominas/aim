@@ -12,6 +12,9 @@ object DrawCalendar {
 
     // 9:00 in Madrid, which is UTC+1 in December (no summer time).
     private const val DRAW_START_UTC_HOUR = 8
+
+    // Automatic checks end at 14:30 in Madrid: the draw usually ends around 14:00.
+    private const val AUTO_CHECK_MILLIS = 5 * MILLIS_PER_HOUR + 30 * 60_000L
     private const val DRAW_MONTH = 12
     private const val DRAW_DAY = 22
     private const val DAYS_PER_400_YEARS = 146_097L
@@ -29,6 +32,15 @@ object DrawCalendar {
     /** Start of the draw of [year]: 22 December at 9:00, Madrid time. No result exists before it. */
     fun drawStartEpochMillis(year: Int): Long =
         daysSinceEpoch(year, DRAW_MONTH, DRAW_DAY) * MILLIS_PER_DAY + DRAW_START_UTC_HOUR * MILLIS_PER_HOUR
+
+    /** End of the automatic checks of the draw of [year]: 22 December at 14:30, Madrid time. */
+    fun autoCheckEndEpochMillis(year: Int): Long = drawStartEpochMillis(year) + AUTO_CHECK_MILLIS
+
+    /**
+     * Whether the automatic checks of the draw that matters at [epochMillis] are over. From then on
+     * only the user asks for results, until the next draw comes up in July.
+     */
+    fun isAutoCheckOver(epochMillis: Long): Boolean = epochMillis >= autoCheckEndEpochMillis(drawYear(epochMillis))
 
     /** Start of the draw still to come at [epochMillis], or null once the draw that matters has begun. */
     fun upcomingDrawStart(epochMillis: Long): Long? =

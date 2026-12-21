@@ -26,6 +26,7 @@ class CheckTicketsUseCase(
     private val clock: Clock = Clock.System,
     private val drawYear: (epochMillis: Long) -> Int = DrawCalendar::drawYear,
     private val upcomingDrawStart: (epochMillis: Long) -> Long? = DrawCalendar::upcomingDrawStart,
+    private val isAutoCheckOver: (epochMillis: Long) -> Boolean = DrawCalendar::isAutoCheckOver,
 ) {
     // The foreground loop and the background job may run at once; one check at a time.
     private val mutex = Mutex()
@@ -50,17 +51,25 @@ class CheckTicketsUseCase(
             val notified: List<PrizeNotification>,
         ) : Outcome
 
+        /**
+         * An automatic check after the automatic window of the draw (14:30 on the 22nd): nothing is
+         * requested, stored or notified. Only a check the user asks for goes on.
+         */
+        data object OutsideWindow : Outcome
+
         data class Failed(
             val error: Throwable,
         ) : Outcome
     }
 
-    suspend operator fun invoke(): Outcome =
+    /** [manual] is true when the user asks for the check; automatic checks stop at the end of the window. */
+    suspend operator fun invoke(manual: Boolean = false): Outcome =
         mutex.withLock {
+            val now = clock.now().toEpochMilliseconds()
+            if (!manual && isAutoCheckOver(now)) return@withLock Outcome.OutsideWindow
             val current = tickets.current()
             val numbers = current.tickets.map { it.number }.toSet()
             if (numbers.isEmpty()) return@withLock Outcome.NothingToCheck
-            val now = clock.now().toEpochMilliseconds()
             upcomingDrawStart(now)?.let { return@withLock Outcome.BeforeDraw(it) }
             if (current.isFinal(now)) return@withLock Outcome.Final(notifyStored())
             val results =
