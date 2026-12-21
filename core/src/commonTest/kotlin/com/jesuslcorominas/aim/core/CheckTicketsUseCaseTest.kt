@@ -180,4 +180,53 @@ class CheckTicketsUseCaseTest {
             assertEquals(Ticket("07834", 2_000, 2_000, 2_000), repo.current().tickets.single())
             assertTrue(notifier.notified.isEmpty())
         }
+
+    private fun clockAt(iso: String) =
+        object : Clock {
+            override fun now() = Instant.parse(iso)
+        }
+
+    @Test
+    fun automaticCheckStillRunsAtTheLastSecondOfTheWindow() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.PROVISIONAL, emptyMap()))
+
+            val outcome = CheckTicketsUseCase(repo, lottery, RecordingNotifier(), clockAt("2026-12-22T13:29:59Z"))()
+
+            assertIs<Outcome.Checked>(outcome)
+            assertEquals(1, lottery.requests.size)
+        }
+
+    @Test
+    fun automaticCheckRequestsNothingFromHalfPastTwo() =
+        runTest {
+            val initial = AppState(listOf(Ticket("07834", 2_000)))
+            val repo = FakeTicketRepository(initial)
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.PROVISIONAL, mapOf("07834" to 100_000)))
+            val notifier = RecordingNotifier()
+
+            val outcome = CheckTicketsUseCase(repo, lottery, notifier, clockAt("2026-12-22T13:30:00Z"))()
+
+            assertEquals(Outcome.OutsideWindow, outcome)
+            assertTrue(lottery.requests.isEmpty())
+            assertTrue(notifier.notified.isEmpty())
+            assertEquals(initial, repo.current())
+        }
+
+    @Test
+    fun manualCheckStillRequestsAndNotifiesAfterTheWindow() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.PROVISIONAL, mapOf("07834" to 100_000)))
+            val notifier = RecordingNotifier()
+
+            val outcome =
+                CheckTicketsUseCase(repo, lottery, notifier, clockAt("2026-12-22T13:30:00Z"))(manual = true)
+
+            val expected = listOf(PrizeNotification("07834", 2_000, 100_000))
+            assertEquals(Outcome.Checked(expected), outcome)
+            assertEquals(listOf(expected), notifier.notified)
+            assertEquals(1, lottery.requests.size)
+        }
 }

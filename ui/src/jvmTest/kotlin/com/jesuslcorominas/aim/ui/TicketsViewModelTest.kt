@@ -89,7 +89,10 @@ class TicketsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(initial: AppState = AppState()): TicketsViewModel {
+    private fun viewModel(
+        initial: AppState = AppState(),
+        clock: Clock = this.clock,
+    ): TicketsViewModel {
         repo = Repo(initial)
         lottery = Lottery()
         val check = CheckTicketsUseCase(repo, lottery, { notified += it }, clock)
@@ -293,5 +296,37 @@ class TicketsViewModelTest {
             runCurrent()
             assertEquals(null, second.state.value.addSource)
             assertEquals(null, viewModel().state.value.addSource)
+        }
+
+    @Test
+    fun afterHalfPastTwoOnlyWhatTheUserDoesIsChecked() =
+        runTest(dispatcher) {
+            val afterWindow =
+                object : Clock {
+                    override fun now() = Instant.parse("2026-12-22T13:30:00Z")
+                }
+            val vm = viewModel(AppState(listOf(Ticket("07834", 2_000))), afterWindow)
+            vm.onResume()
+            runCurrent()
+            advanceTimeBy(5.minutes)
+            runCurrent()
+            assertEquals(0, lottery.calls)
+            vm.onPause()
+
+            vm.checkNow()
+            advanceUntilIdle()
+            assertEquals(1, lottery.calls)
+
+            vm.onAddClick()
+            vm.onFormChange("11111", "20")
+            vm.onFormSave()
+            advanceUntilIdle()
+            assertEquals(2, lottery.calls)
+
+            vm.onScanEvent(ScanEvent.Text(listOf("nada legible")))
+            runCurrent()
+            vm.onScanConfirm(listOf(ScanRow("22222", "20")))
+            advanceUntilIdle()
+            assertEquals(3, lottery.calls)
         }
 }

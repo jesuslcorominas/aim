@@ -42,10 +42,11 @@ import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Follows the draw from the background: a foreground service (with its ongoing notification) that
- * checks every 5 minutes from the start of the draw until the official list, so the app does not need
+ * checks every 5 minutes from the start of the draw until 14:30 (or the official list), so the app does not need
  * to stay open. It is started when the app is opened during the draw, or at 9:00 on the 22nd by an
  * exact alarm (when the user allows exact alarms) or by WorkManager (which Doze may delay a little).
  */
@@ -73,13 +74,14 @@ object DrawWatch : KoinComponent {
         )
     }
 
-    /** Whether the draw is on and there are numbers to follow. */
+    /** Whether the draw is on, within the automatic window (until 14:30), and there are numbers to follow. */
     fun isDue(
         state: AppState,
         nowEpochMillis: Long = System.currentTimeMillis(),
     ): Boolean =
         state.tickets.isNotEmpty() &&
             DrawCalendar.upcomingDrawStart(nowEpochMillis) == null &&
+            !DrawCalendar.isAutoCheckOver(nowEpochMillis) &&
             state.drawStatus != DrawStatus.OFFICIAL
 
     /** From a visible activity: starts the service if the draw is on, or arms its start if it is still to come. */
@@ -186,7 +188,7 @@ object DrawWatch : KoinComponent {
         )
 }
 
-/** Checks every 5 minutes while the draw is on; stops itself with the official list. */
+/** Checks every 5 minutes while the draw is on; stops itself at 14:30 or with the official list. */
 class DrawWatchService :
     Service(),
     KoinComponent {
@@ -222,12 +224,20 @@ class DrawWatchService :
         while (scope.isActive) {
             val outcome = checkTickets()
             val state = repository.current()
-            if (outcome is CheckTicketsUseCase.Outcome.Final || !DrawWatch.isDue(state)) break
+            if (outcome is CheckTicketsUseCase.Outcome.Final ||
+                outcome is CheckTicketsUseCase.Outcome.OutsideWindow ||
+                !DrawWatch.isDue(state)
+            ) {
+                break
+            }
             if (DrawWatch.canNotify(this)) {
                 @Suppress("MissingPermission") // Checked by canNotify.
                 NotificationManagerCompat.from(this).notify(DrawWatch.NOTIFICATION_ID, DrawWatch.ongoing(this, state))
             }
-            delay(DrawCalendar.CHECK_INTERVAL)
+            // Wakes up at 14:30 at the latest, to stop on time without one more request.
+            val now = System.currentTimeMillis()
+            val untilEnd = (DrawCalendar.autoCheckEndEpochMillis(DrawCalendar.drawYear(now)) - now).milliseconds
+            delay(minOf(DrawCalendar.CHECK_INTERVAL, untilEnd))
         }
         stop()
     }
