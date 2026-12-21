@@ -27,8 +27,8 @@ te avisa con una notificación cuando alguno tiene premio.
 No hay backend propio, cuentas ni notificaciones push: tus números se guardan solo en el móvil.
 [Política de privacidad](https://jesuslcorominas.github.io/aim/privacidad.html).
 
-Estado: la versión 1.0.1 está en la pista de prueba interna de Google Play. iOS no tiene flujo de
-publicación en este repo: se compila y se prueba en el simulador.
+Estado: publicada en Google Play (Android). iOS no tiene flujo de publicación en este repo: se
+compila y se prueba en el simulador.
 
 ## Plataformas y stack
 
