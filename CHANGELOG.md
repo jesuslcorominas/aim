@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (sin publicar)
+## 1.0.0 (2026-12-21)
 
 - Listado de números con lo jugado y el premio; alta, edición y borrado.
 - Comprobación cada 5 minutos contra SELAE, la réplica de RTVE o El País.
@@ -13,3 +13,6 @@
 - Aviso, sin bloquear, cuando el número que añades ya está en la lista o repetido en el mismo boleto: dice cuánto quedará.
 - Lectura de papeletas reales: número e importe en letra, número de serie de la papeleta descartado y número gigante que no se mezcla con la letra pequeña.
 - Icono definitivo (bombo dorado con un décimo delante, con capa monocroma propia), ficha de Google Play y política de privacidad publicada con GitHub Pages.
+- Las comprobaciones automáticas paran a las 14:30 del 22 de diciembre; después solo se consulta al pulsar «Comprobar ahora».
+- Android: el campo «Número» abre el teclado numérico normal, sin el acceso a «Contraseñas».
+- Android: cada consulta a las fuentes de resultados deja una línea en logcat (etiqueta `AimSources`), sin números ni importes.
