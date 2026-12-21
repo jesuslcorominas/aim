@@ -16,6 +16,8 @@ import com.jesuslcorominas.aim.ui.scan.ScanRow
 import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.AddSourceStore
 import com.jesuslcorominas.aim.ui.tickets.TicketForm
+import com.jesuslcorominas.aim.ui.tickets.TicketSort
+import com.jesuslcorominas.aim.ui.tickets.TicketSortStore
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +105,7 @@ class TicketsViewModelTest {
             DeleteTicketUseCase(repo),
             check,
             AddSourceStore(settings),
+            TicketSortStore(settings),
             clock,
         )
     }
@@ -296,6 +299,60 @@ class TicketsViewModelTest {
             runCurrent()
             assertEquals(null, second.state.value.addSource)
             assertEquals(null, viewModel().state.value.addSource)
+        }
+
+    private val sortable =
+        AppState(listOf(Ticket("30000", 2_000), Ticket("10000", 4_000, 0), Ticket("20000", 2_000, 125_000)))
+
+    @Test
+    fun withoutAChoiceTheListIsOrderedByPrize() =
+        runTest(dispatcher) {
+            val vm = viewModel(sortable)
+            runCurrent()
+            assertEquals(TicketSort.PRIZE, vm.state.value.sort)
+            assertEquals(
+                listOf("20000", "10000", "30000"),
+                vm.state.value.items
+                    .map { it.number },
+            )
+        }
+
+    @Test
+    fun theChosenOrderIsKeptOnTheDevice() =
+        runTest(dispatcher) {
+            val first = viewModel(sortable)
+            first.onSortChange(TicketSort.NUMBER)
+            runCurrent()
+            assertEquals(TicketSort.NUMBER, first.state.value.sort)
+            assertEquals(
+                listOf("10000", "20000", "30000"),
+                first.state.value.items
+                    .map { it.number },
+            )
+
+            // A new screen starts with it.
+            val second = viewModel(sortable)
+            runCurrent()
+            assertEquals(TicketSort.NUMBER, second.state.value.sort)
+            assertEquals(
+                listOf("10000", "20000", "30000"),
+                second.state.value.items
+                    .map { it.number },
+            )
+        }
+
+    @Test
+    fun anUnknownSavedOrderFallsBackToPrize() =
+        runTest(dispatcher) {
+            settings.putString("ticket_sort", "BASURA")
+            val vm = viewModel(sortable)
+            runCurrent()
+            assertEquals(TicketSort.PRIZE, vm.state.value.sort)
+            assertEquals(
+                listOf("20000", "10000", "30000"),
+                vm.state.value.items
+                    .map { it.number },
+            )
         }
 
     @Test

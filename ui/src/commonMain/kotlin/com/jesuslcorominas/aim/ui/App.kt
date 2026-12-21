@@ -49,6 +49,7 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             },
             onEdit = viewModel::onEditClick,
             onDelete = viewModel::onDeleteClick,
+            onSortChange = viewModel::onSortChange,
         )
         state.form?.let { form ->
             TicketFormSheet(

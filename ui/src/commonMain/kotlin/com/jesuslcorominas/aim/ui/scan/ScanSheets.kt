@@ -306,6 +306,6 @@ private fun ScanRowFields(
             }
         }
         error?.let { Text(it, color = AimColors.Danger, fontSize = 13.sp) }
-        hint?.let { HintText(it) }
+        hint?.let { HintText(it, warning = true) }
     }
 }

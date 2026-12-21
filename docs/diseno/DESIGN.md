@@ -23,6 +23,7 @@ Loterías y Apuestas del Estado».
 | `orange` | `#FC8606` | Botones principales, total ganado, chip de premio (texto `#2B1600`) |
 | `panel` | `#EDF2F6` | Chip sin premio / pendiente |
 | `border` | `#CDDEEE` | Borde de tarjetas |
+| `warning-panel` | `#FFF1E0` | Fondo del aviso de número repetido, con borde `orange` y texto `#2B1600` (contraste 15,5:1, AA) |
 | `text` | `#2E2E2E` | Texto principal |
 | `text-muted` | `#505050` | Texto secundario |
 | `danger` | `#C62828` | Solo eliminar |
@@ -45,8 +46,9 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    Una pulsación larga en el botón la olvida y vuelve a mostrar las opciones. Se guarda en el móvil.
    **Añadir / editar a mano**: hoja inferior con el número (5 cifras, teclado numérico, con el foco
    puesto al añadir), la cantidad y atajos 5 €, 10 €, 20 € (décimo) y 200 € (billete). Si el número
-   ya existe se suma lo jugado, y mientras se escribe un aviso (panel azul claro, sin bloquear) lo
-   dice: «Ya tienes el 44476 con 5 €: se sumarán 20 € y quedará en 25 €.» Al editar, si el nuevo
+   ya existe se suma lo jugado, y mientras se escribe un aviso lo dice sin bloquear: panel naranja
+   suave (`warning-panel`) con borde `orange` y texto `#2B1600`, para que no se lea como una ayuda
+   más. «Ya tienes el 44476 con 5 €: se sumarán 20 € y quedará en 25 €.» Al editar, si el nuevo
    número ya es de otro de la lista, el aviso lo dice antes de guardar.
 3. **Eliminar**: diálogo de confirmación.
 4. **Vacío**: invitación a añadir el primer número.
