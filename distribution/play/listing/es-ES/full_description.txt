@@ -1,0 +1,21 @@
+¿Ya soy millonario? comprueba tus décimos y participaciones de la Lotería de Navidad y te avisa con una notificación en cuanto alguno tiene premio.
+
+QUÉ PUEDES HACER
+• Apuntar tus números y lo que juegas en cada uno: un décimo, una participación o un billete.
+• Escanear el décimo o la papeleta: haz una foto con la cámara o elígela de la galería y la app lee los números y los importes. Antes de guardar nada, revisas lo que ha leído y lo corriges si hace falta.
+• Ver lo que te toca según lo que juegas en cada número, con todos sus premios: premio principal, aproximaciones, centena, terminaciones y reintegro.
+• Recibir una notificación cuando un número tiene premio, y otra solo si cambia el importe.
+• Editar o eliminar tus números cuando quieras.
+
+CÓMO FUNCIONA EL DÍA DEL SORTEO
+Antes del sorteo la app no consulta nada y te muestra la cuenta atrás hasta el 22 de diciembre a las 9:00. Cuando empieza, comprueba tus números cada 5 minutos, también con la app cerrada, y muestra un aviso fijo con lo ganado hasta el momento y un botón para detenerlo. Cuando la lista oficial está completa, deja de consultar. Para ello usa varias fuentes públicas de resultados.
+Android puede retrasar las comprobaciones si el móvil está en reposo, y para empezar puntual a las 9:00 tendrás que permitir «Alarmas y recordatorios» cuando la app te lo pida.
+
+TU PRIVACIDAD
+• Sin cuentas, sin registro y sin anuncios.
+• Tus números y lo que juegas se guardan solo en tu móvil.
+• La foto del boleto se lee en tu móvil, no se envía a ningún servidor de la app y se borra al hacer el siguiente escaneo.
+• Las consultas de resultados no incluyen tus números.
+Política de privacidad: https://jesuslcorominas.github.io/aim/privacidad.html
+
+App no oficial, sin relación con Loterías y Apuestas del Estado. Comprueba siempre tus décimos en los canales oficiales.

@@ -531,6 +531,64 @@ def build():
     return final, mono, k
 
 
+# ---- raster output (Pillow is imported lazily: the XML path stays standard library only)
+
+SUPERSAMPLE = 8
+ICON_WINDOW = (18.0, 90.0)
+
+
+def _hex(colour):
+    return tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def rasterize(shapes, size, window=ICON_WINDOW, background="#FFFFFF"):
+    """Render colour shapes (canvas coordinates) to an opaque RGB image of size x size pixels.
+
+    `window` is the visible part of the 108 unit canvas as (low, high); the launcher shows 72 dp.
+    """
+    from PIL import Image, ImageDraw
+
+    big = size * SUPERSAMPLE
+    k = big / (window[1] - window[0])
+    image = Image.new("RGB", (big, big), _hex(background))
+    draw = ImageDraw.Draw(image)
+
+    def px(p):
+        return ((p[0] - window[0]) * k, (p[1] - window[0]) * k)
+
+    def disc(c, r, fill):
+        draw.ellipse((c[0] - r, c[1] - r, c[0] + r, c[1] + r), fill=fill)
+
+    for sh in shapes:
+        polylines = [([px(p) for p in poly], closed) for poly, closed in flatten(sh.path)]
+        if sh.fill:
+            for poly, _closed in polylines:
+                if len(poly) >= 3:
+                    draw.polygon(poly, fill=_hex(sh.fill))
+        if not sh.stroke:
+            continue
+        colour = _hex(sh.stroke)
+        half = sh.width * k / 2
+        for poly, closed in polylines:
+            pts = poly + [poly[0]] if closed and poly[0] != poly[-1] else poly
+            for a, b in zip(pts, pts[1:]):
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                n = math.hypot(dx, dy)
+                if n == 0:
+                    continue
+                ox, oy = -dy / n * half, dx / n * half
+                draw.polygon([(a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy),
+                              (b[0] - ox, b[1] - oy), (a[0] - ox, a[1] - oy)], fill=colour)
+            for v in pts[1:-1]:
+                disc(v, half, colour)
+            if closed:
+                disc(pts[0], half, colour)
+            elif sh.cap == "round":
+                disc(pts[0], half, colour)
+                disc(pts[-1], half, colour)
+    return image.resize((size, size), Image.LANCZOS)
+
+
 def bounds_report(colour, mono):
     return max_radius(colour), max_radius(mono)
 
