@@ -8,14 +8,16 @@ No en Android; en iOS serían la única forma de garantizar el aviso con la app 
 
 El sorteo empieza el 22 de diciembre a las 9:00 (hora de Madrid, 08:00 UTC). Antes no hay ningún
 resultado, así que `CheckTicketsUseCase` no hace ninguna petición: devuelve `BeforeDraw` y la
-cabecera muestra la cuenta atrás. Tampoco se consulta cuando ya está la lista oficial y todos los
-números tienen su premio (`Final`); un número nuevo sí se consulta.
+cabecera muestra la cuenta atrás. Tampoco se consulta sin números (`NothingToCheck`) ni cuando ya
+está la lista oficial y todos los números tienen su premio (`Final`); un número nuevo sí se
+consulta. Estas tres reglas valen también para las comprobaciones que pide el usuario.
 
 Las comprobaciones **automáticas** (servicio, WorkManager y el sondeo de la pantalla abierta) solo
 corren de 9:00 a 14:30 del 22 (13:30 UTC; la hora de fin está en `DrawCalendar`). El sorteo suele
 terminar hacia las 14:00 y la lista oficial puede tardar horas, así que a partir de las 14:30 la
 comprobación automática devuelve `OutsideWindow` sin hacer ninguna petición. Desde entonces solo se
-consulta lo que pide el usuario: «Comprobar ahora», guardar un número o confirmar un escaneo.
+consulta lo que pide el usuario: el botón de refrescar de la cabecera, guardar un número o confirmar
+un escaneo.
 
 ## Notificaciones locales
 
@@ -24,23 +26,27 @@ premio nuevo. Para eso la app tiene que poder ejecutarse en segundo plano:
 
 - **Android: servicio en primer plano durante el sorteo** (`DrawWatchService`, tipo `dataSync`).
   Comprueba cada 5 minutos con la app cerrada y muestra un aviso fijo («Siguiendo el sorteo · ganado
-  X €») con el botón «Detener». Se para solo a las 14:30 o antes, con la lista oficial. Arranca:
+  X €») con el botón «Detener». Se para solo a las 14:30 o antes, con la lista oficial. Solo arranca
+  si hay números y la lista aún no es oficial:
   - al abrir la app con el sorteo en marcha, antes de las 14:30;
   - a las 9:00 del 22 con una alarma exacta, si el usuario permite «Alarmas y recordatorios»
     (en Android 14 o superior viene denegado por defecto);
-  - si no hay alarma exacta, WorkManager intenta arrancarlo a las 9:00; Android no deja arrancar un
-    servicio desde segundo plano, así que en su lugar sale el aviso «¡Empieza el sorteo!» y, al
+  - a las 9:00 del 22 con un trabajo de WorkManager (`DrawStartWorker`), que se programa siempre como
+    respaldo de la alarma (por si no hay permiso o se pierde con un reinicio). Si Android no deja
+    arrancar el servicio desde segundo plano, en su lugar sale el aviso «¡Empieza el sorteo!» y, al
     tocarlo, se abre la app y arranca el servicio.
 
   Android 15 limita los servicios `dataSync` a 6 horas al día (`onTimeout`); la ventana de 9:00 a
   14:30 cabe en ese límite.
 - **Android: WorkManager** como respaldo. El trabajo periódico tiene un mínimo de 15 minutos, así que
-  se encadena un trabajo puntual que se reprograma 5 minutos después de cada ejecución, más un
-  periódico de 15 minutos que rearranca la cadena si se pierde. Antes del sorteo la cadena duerme
-  hasta las 9:00 del 22. A partir de las 14:30 la cadena no se reprograma y el periódico sigue
+  hay una cadena de trabajos puntuales que se reprograma 5 minutos después de cada ejecución, más un
+  periódico de 15 minutos que comprueba por su cuenta. El periódico no rearranca la cadena: si se
+  pierde (reinicio, cierre forzado), se vuelve a encolar la próxima vez que arranca la app. Antes del
+  sorteo, con números guardados, la cadena duerme hasta las 9:00 del 22; sin números sigue cada 5
+  minutos sin hacer peticiones. A partir de las 14:30 la cadena no se reprograma y el periódico sigue
   despertando pero no hace peticiones. Doze puede retrasar ambos con el móvil en reposo.
-- **iOS**: no permite servicios en segundo plano. A las 9:00 del 22 una notificación local
-  («¡Empieza el sorteo!») pide abrir la app, que con la pantalla abierta comprueba cada 5 minutos.
+- **iOS**: no permite servicios en segundo plano. A las 9:00 del 22, si hay números, una
+  notificación local («¡Empieza el sorteo!») pide abrir la app, que con la pantalla abierta comprueba cada 5 minutos.
   Además, Background App Refresh (`BGAppRefreshTask`) pide la primera ejecución a las 9:00 del 22
   (o a 5 minutos, si ya empezó), pero iOS decide cuándo corre (uso de la app, batería, red): puede
   tardar horas o no correr si el usuario cerró la app a mano.
@@ -52,5 +58,6 @@ backend y a guardar los números de los usuarios fuera del móvil.
 ## Primer plano
 
 `TicketsViewModel` comprueba al entrar y cada 5 minutos mientras la pantalla está visible, hasta las
-14:30 del 22; el botón de refrescar fuerza una comprobación a cualquier hora. Un número nuevo se
-comprueba al guardarlo.
+14:30 del 22. El botón de refrescar pide una comprobación manual, que no tiene en cuenta la ventana
+de las 14:30 pero sí las reglas de «Cuándo se consulta»: antes de las 9:00 del 22 o con la lista
+oficial completa no hace ninguna petición. Un número nuevo se comprueba al guardarlo.

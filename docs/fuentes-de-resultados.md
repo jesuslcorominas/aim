@@ -37,8 +37,15 @@ activarse solo los días del sorteo; fuera de ellos responde `{"error":1}`.
 
 ## Frecuencia
 
-Una petición de lista completa cada 5 minutos por dispositivo (2 peticiones en SELAE). Ninguna fuente
-publica un límite; El País pide registrarse a las apps de mucho tráfico, por eso es la última.
+Cada ronda pide la lista completa a la primera fuente que tenga datos: 2 peticiones en SELAE (estado
+y lista) y 2 en la réplica de RTVE (estado y lista). Solo si las dos anteriores fallan o no tienen
+datos se llega a El País, que hace 1 petición de estado y 1 más por cada número del usuario.
+
+Las rondas automáticas son cada 5 minutos, pero en Android no hay un único reloj: el servicio del
+sorteo, la cadena de WorkManager, el trabajo periódico de 15 minutos y la pantalla abierta lanzan
+cada uno sus rondas, que no se solapan (un `Mutex`) pero pueden sumar varias en 5 minutos (ver
+[segundo-plano.md](segundo-plano.md)). Ninguna fuente publica un límite; El País pide registrarse a
+las apps de mucho tráfico, por eso es la última.
 
 ## Log en el dispositivo (Android)
 

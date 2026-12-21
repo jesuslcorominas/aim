@@ -35,7 +35,12 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
 ## Pantallas
 
 1. **Listado**: cabecera con título, botón de comprobar, totales jugado/ganado y estado del sorteo
-   ("Sorteo en curso · comprobado hace 2 min"). Tarjeta por número: número, lo jugado, chip de premio
+   ("Sorteo en curso · comprobado hace 2 min"). Encima de la lista, «MIS NÚMEROS · N» y, a su
+   derecha, el selector de orden: texto pulsable «Premio ▾» (`blue-dark`, negrita, 13 sp, área
+   táctil de 48 dp) que abre un menú con «Número», «Cantidad jugada» y «Premio»; la opción activa va
+   en negrita y con ✓. Número ordena de menor a mayor; cantidad jugada y premio, de mayor a menor, y
+   en premio los «Pendiente de comprobar» van al final. Los empates se ordenan por número. Por
+   defecto ordena por premio y la elección se guarda en el móvil. Tarjeta por número: número, lo jugado, chip de premio
    ("¡Premio! 1.250 €", "Reintegro · 5 €", "Sin premio por ahora", "Pendiente de comprobar") y botones
    de editar y eliminar. Botón flotante "AÑADIR" y aviso de app no oficial al final de la lista.
 2. **Añadir**: el botón «AÑADIR» (y «AÑADIR MI PRIMER NÚMERO» en el estado vacío) abre la hoja

@@ -120,9 +120,9 @@ y la fecha de vigencia. La publica `.github/workflows/pages.yml` con cada push a
 `site/**` (y a mano con «Run workflow»). Si cambia el comportamiento de la app (permisos, SDK,
 fuentes de resultados), se actualiza la página y su fecha en la misma PR.
 
-Paso pendiente del propietario: activar Pages en Settings → Pages → Build and deployment → Source:
-**GitHub Actions**. Después, lanzar `Pages` desde la pestaña Actions o esperar al siguiente merge a
-`main`, y comprobar que `https://jesuslcorominas.github.io/aim/privacidad.html` abre.
+Pages ya está activado (Settings → Pages → Build and deployment → Source: **GitHub Actions**). Para
+publicar un cambio fuera de una release, lanzar `Pages` desde la pestaña Actions; después, comprobar
+que `https://jesuslcorominas.github.io/aim/privacidad.html` abre con la fecha nueva.
 
 ### Recursos de la ficha y cómo regenerarlos
 
