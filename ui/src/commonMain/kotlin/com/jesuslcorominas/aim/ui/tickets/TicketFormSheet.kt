@@ -105,7 +105,7 @@ fun TicketFormSheet(
                 supportingText = { Text("5 cifras, de 00000 a 99999") },
                 isError = hint != null && form.originalNumber != null,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, autoCorrectEnabled = false),
                 textStyle =
                     TextStyle(
                         fontFamily = NumberFamily,
