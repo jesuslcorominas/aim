@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-12-21)
+
+- Android: la app ya no se cierra al leer la foto del boleto (cámara o galería) en la versión de Google Play.
+
 ## 1.0.0 (2026-12-21)
 
 - Listado de números con lo jugado y el premio; alta, edición y borrado.
