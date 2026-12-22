@@ -2,12 +2,15 @@ package com.jesuslcorominas.aim.data
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.Ticket
+import com.jesuslcorominas.aim.core.usecase.forDrawAt
 import com.jesuslcorominas.aim.data.local.SettingsTicketRepository
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 class SettingsTicketRepositoryTest {
     @Test
@@ -20,6 +23,16 @@ class SettingsTicketRepositoryTest {
                     drawStatus = DrawStatus.PROVISIONAL,
                     lastCheckEpochMillis = 42,
                     lastCheckFailed = true,
+                    drawYear = 2028,
+                    history =
+                        listOf(
+                            PastDraw(
+                                2026,
+                                listOf(Ticket("07834", 2_000, 2_000), Ticket("00001", 500)),
+                                DrawStatus.OFFICIAL,
+                            ),
+                            PastDraw(2027, listOf(Ticket("07834", 2_000, 0)), DrawStatus.PROVISIONAL),
+                        ),
                 )
             val first = SettingsTicketRepository(settings)
             first.update { state }
@@ -56,6 +69,40 @@ class SettingsTicketRepositoryTest {
             // The literal is what the app writes, not only something it can read.
             repository.update { it }
             assertEquals(stored, settings.getString("aim.state", ""))
+        }
+
+    @Test
+    fun the2026DrawOfTheAppInProductionEndsInTheHistoryWithItsPrizes() =
+        runTest {
+            // The literal of version 1.0.2, updated after 24 March 2027; the second one was checked again in May.
+            listOf(1_797_944_400_000, 1_809_943_200_000).forEach { lastCheck ->
+                val stored =
+                    """{"tickets":[""" +
+                        """{"number":"07834","amountCents":2000,"prizePerDecimoCents":2000,""" +
+                        """"notifiedPrizeCents":2000},""" +
+                        """{"number":"00001","amountCents":500,"prizePerDecimoCents":0}],""" +
+                        """"drawStatus":"PROVISIONAL","lastCheckEpochMillis":$lastCheck}"""
+                val settings = MapSettings("aim.state" to stored)
+                val autumn = Instant.parse("2027-10-01T10:00:00Z").toEpochMilliseconds()
+
+                SettingsTicketRepository(settings).update { it.forDrawAt(autumn) }
+
+                assertEquals(
+                    AppState(
+                        tickets = listOf(Ticket("07834", 2_000), Ticket("00001", 500)),
+                        drawYear = 2027,
+                        history =
+                            listOf(
+                                PastDraw(
+                                    2026,
+                                    listOf(Ticket("07834", 2_000, 2_000), Ticket("00001", 500, 0)),
+                                    DrawStatus.PROVISIONAL,
+                                ),
+                            ),
+                    ),
+                    SettingsTicketRepository(settings).current(),
+                )
+            }
         }
 
     @Test

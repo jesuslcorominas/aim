@@ -19,6 +19,8 @@ object AimIcons {
             "M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7Z",
         )
 
+    val History = icon("M3 12a9 9 0 1 0 2.64-6.36M3 3v6h6M12 7v5l3 2")
+    val Back = icon("M19 12H5M12 19l-7-7 7-7")
     val ChevronUp = icon("M6 15l6-6 6 6")
     val Image =
         icon(

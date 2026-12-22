@@ -100,9 +100,9 @@ class TicketsViewModelTest {
         val check = CheckTicketsUseCase(repo, lottery, { notified += it }, clock)
         return TicketsViewModel(
             repo,
-            AddTicketUseCase(repo),
-            EditTicketUseCase(repo),
-            DeleteTicketUseCase(repo),
+            AddTicketUseCase(repo, clock),
+            EditTicketUseCase(repo, clock),
+            DeleteTicketUseCase(repo, clock),
             check,
             AddSourceStore(settings),
             TicketSortStore(settings),

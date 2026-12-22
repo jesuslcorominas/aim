@@ -61,7 +61,13 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    Participación» con una fila editable (número, juegas, quitar) por número, notas (donativo, total
    sin repartir), «AÑADIR OTRO NÚMERO» y «AÑADIR N». Bajo cada fila, el mismo aviso si el número ya
    está en la lista o más arriba en el mismo boleto.
-6. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."
+6. **Sorteos anteriores**: se abre con el icono de reloj de la cabecera del listado, que solo aparece
+   si hay algún año archivado. Cabecera con flecha de volver y, por cada año, del más reciente al más
+   antiguo: «SORTEO DE 2026», los totales jugado y ganado y las mismas tarjetas del listado sin botones
+   de editar ni eliminar, en el orden elegido en el listado. Un número que nunca se comprobó dice «Sin
+   comprobar». Si la última comprobación fue antes de que terminara el sorteo, una nota avisa de que
+   pueden faltar premios.
+7. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."
 
 ## Icono
 

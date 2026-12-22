@@ -17,7 +17,8 @@ genera `ui`.
 
 Kotlin puro, solo `commonMain`.
 
-- `model/`: `Ticket` (número, importe y premio por décimo en céntimos), `AppState`, `DrawStatus`,
+- `model/`: `Ticket` (número, importe y premio por décimo en céntimos), `AppState`, `PastDraw` (un sorteo
+  archivado), `DrawStatus`,
   `DrawResults`, `PrizeCalculator` y `PrizeNotification` (lo que hay que notificar: número, lo
   jugado y el premio).
 - `repository/`: interfaces que implementan otras capas: `TicketRepository` (estado persistente),
@@ -27,8 +28,8 @@ Kotlin puro, solo `commonMain`.
   (número o importe no válido, número repetido al editar, número que ya no existe) o `null` si todo
   fue bien, en lugar de lanzar excepciones. `DrawCalendar` tiene las horas del sorteo: inicio el 22
   de diciembre a las 9:00 de Madrid, fin de las comprobaciones automáticas a las 14:30 y el intervalo
-  de 5 minutos; hasta junio, el sorteo que cuenta es el del año anterior. `DrawCycle.kt` tiene dos
-  funciones puras sobre `AppState`: `forDrawAt` (el estado sin lo que quede de un sorteo anterior) e
+  de 5 minutos; hasta el 23 de marzo, el sorteo que cuenta es el del año anterior. `DrawCycle.kt` tiene dos
+  funciones puras sobre `AppState`: `forDrawAt` (el estado con el sorteo anterior ya archivado) e
   `isWatchDue` (si toca seguir el sorteo).
 - `util/`: `Money` (formato y lectura de importes; como mucho 20.000 € por número, también al
   sumar) y `TicketNumber` (validar y normalizar un número de 5 cifras).
@@ -42,12 +43,20 @@ jugado) es distinto del último notificado. Si un premio desaparece (corrección
 provisional) se olvida, y se vuelve a notificar si reaparece. Es un `single` de Koin con un `Mutex`:
 la comprobación de la pantalla, la del servicio y las de WorkManager nunca se solapan.
 
-La misma instalación sirve para el sorteo del año siguiente. El sorteo al que pertenece lo guardado se
-deduce de la última comprobación con éxito (`lastCheckEpochMillis`), sin ningún campo extra en el JSON.
-Si es de otro sorteo, `forDrawAt` conserva los números y lo jugado y olvida premios, notificaciones,
-estado del sorteo y última comprobación; no se guarda histórico. `CheckTicketsUseCase` lo guarda en la
-primera comprobación del ciclo nuevo; `TicketsUiMapper` y `DrawWatch` lo aplican también al leer, así
-que nunca usan premios del año anterior.
+La misma instalación sirve para el sorteo del año siguiente. `AppState.drawYear` dice a qué sorteo
+pertenece la lista. La 1.0.2 y anteriores no lo guardaban: en ese caso se deduce de la última
+comprobación con éxito (`lastCheckEpochMillis`), que siempre es del último sorteo empezado en esa fecha
+(`DrawCalendar.lastStartedDrawYear`). No se usa `drawYear` para deducirlo porque la 1.0.2 permite
+comprobar el sorteo de diciembre hasta junio. Si tampoco hay ninguna comprobación, la lista se asigna al
+sorteo vigente.
+
+Si la lista es de un sorteo anterior, `forDrawAt` lo archiva en `AppState.history` como un `PastDraw`
+(año, estado del sorteo y, por número, lo jugado y el premio por décimo) y deja la lista con los números
+y lo jugado, sin premios, notificaciones, estado del sorteo ni última comprobación. Todo va en el mismo
+`update`, así que se guarda en una sola escritura. Lo hace lo primero que ocurra en el ciclo nuevo: una
+comprobación (`CheckTicketsUseCase`) o añadir, editar o eliminar un número. `TicketsUiMapper` y
+`DrawWatch` lo aplican también al leer. Ningún caso de uso modifica `history`: los años archivados son
+de solo lectura.
 
 Todos los importes van en céntimos (`Long`). Los premios se publican por décimo de 20 € y son
 proporcionales a lo jugado: `premio = premioPorDécimo × jugado / 20 €`. Son importes brutos (sin la
@@ -71,6 +80,9 @@ retención del 20 % por encima de 40.000 € por décimo).
   revisión del escaneo), `AddSource`/`AddSourceStore` (la forma de añadir que el usuario fijó,
   guardada en el móvil) y `TicketSort`/`TicketSortStore` (los órdenes de la lista y el elegido,
   también guardado en el móvil). `TicketsUiMapper` ordena los `Ticket` antes de mapearlos.
+  `HistoryScreen`: los sorteos anteriores, en solo lectura; `App` decide cuál de las dos pantallas se ve.
+- `PlatformBackHandler` (`expect`): el botón o gesto de volver en Android; en iOS no hace nada, se
+  vuelve con la flecha de la cabecera.
 - `scan/`: `rememberTicketScanner` (`expect`: ML Kit en Android, Vision en iOS, nada en la JVM),
   `ScanReviewMapper` (en `ScanReview.kt`) y las hojas de elegir forma de añadir, leyendo y revisión
   (`ScanSheets.kt`).
