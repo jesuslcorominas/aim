@@ -36,6 +36,29 @@ class SettingsTicketRepositoryTest {
         }
 
     @Test
+    fun readsWhatTheAppStoredInThe2026Draw() =
+        runTest {
+            val stored =
+                """{"tickets":[""" +
+                    """{"number":"07834","amountCents":2000,"prizePerDecimoCents":2000,"notifiedPrizeCents":2000},""" +
+                    """{"number":"00001","amountCents":500,"prizePerDecimoCents":0}],""" +
+                    """"drawStatus":"OFFICIAL","lastCheckEpochMillis":1797944400000}"""
+            val settings = MapSettings("aim.state" to stored)
+            val repository = SettingsTicketRepository(settings)
+            assertEquals(
+                AppState(
+                    tickets = listOf(Ticket("07834", 2_000, 2_000, 2_000), Ticket("00001", 500, 0)),
+                    drawStatus = DrawStatus.OFFICIAL,
+                    lastCheckEpochMillis = 1_797_944_400_000,
+                ),
+                repository.current(),
+            )
+            // The literal is what the app writes, not only something it can read.
+            repository.update { it }
+            assertEquals(stored, settings.getString("aim.state", ""))
+        }
+
+    @Test
     fun updatesStartFromWhatIsStored() =
         runTest {
             val settings = MapSettings()

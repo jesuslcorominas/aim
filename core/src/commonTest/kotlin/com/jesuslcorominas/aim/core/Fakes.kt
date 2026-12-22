@@ -15,10 +15,18 @@ class FakeTicketRepository(
     override val state: StateFlow<AppState>
         get() = flow
     private val flow = MutableStateFlow(initial)
+    var updates = 0
+        private set
+
+    /** Another write that lands right before the next [update]. */
+    var writeInBetween: ((AppState) -> AppState)? = null
 
     override suspend fun current(): AppState = flow.value
 
     override suspend fun update(transform: (AppState) -> AppState): AppState {
+        updates++
+        writeInBetween?.let { flow.value = it(flow.value) }
+        writeInBetween = null
         flow.value = transform(flow.value)
         return flow.value
     }

@@ -229,4 +229,92 @@ class CheckTicketsUseCaseTest {
             assertEquals(listOf(expected), notifier.notified)
             assertEquals(1, lottery.requests.size)
         }
+
+    // What the 2026 draw leaves stored: a refund already notified, a number without prize and the official list.
+    private val after2026 =
+        AppState(
+            tickets = listOf(Ticket("07834", 2_000, 2_000, 2_000), Ticket("11111", 500, 0)),
+            drawStatus = DrawStatus.OFFICIAL,
+            lastCheckEpochMillis = Instant.parse("2026-12-22T13:00:00Z").toEpochMilliseconds(),
+        )
+
+    @Test
+    fun samePrizeAsTheYearBeforeIsNotified() =
+        runTest {
+            val repo = FakeTicketRepository(after2026)
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.IN_PROGRESS, mapOf("07834" to 2_000)))
+            val notifier = RecordingNotifier()
+
+            CheckTicketsUseCase(repo, lottery, notifier, clockAt("2027-12-22T10:00:00Z"))()
+
+            assertEquals(listOf(listOf(PrizeNotification("07834", 2_000, 2_000))), notifier.notified)
+        }
+
+    private val clean = AppState(listOf(Ticket("07834", 2_000), Ticket("11111", 500)))
+
+    @Test
+    fun theFirstCheckOfTheNewCycleStoresTheCleanStateOnce() =
+        runTest {
+            listOf(false, true).forEach { manual ->
+                val repo = FakeTicketRepository(after2026)
+                val lottery = FakeLotteryRepository()
+                val check = CheckTicketsUseCase(repo, lottery, RecordingNotifier(), clockAt("2027-07-01T00:00:00Z"))
+
+                assertIs<Outcome.BeforeDraw>(check(manual))
+                assertEquals(clean, repo.current())
+                check(manual)
+                assertEquals(1, repo.updates)
+                assertTrue(lottery.requests.isEmpty())
+            }
+        }
+
+    @Test
+    fun aNumberAddedWhileForgettingThePreviousDrawIsKept() =
+        runTest {
+            val repo = FakeTicketRepository(after2026)
+            repo.writeInBetween = { it.copy(tickets = it.tickets + Ticket("22222", 1_000)) }
+
+            CheckTicketsUseCase(repo, FakeLotteryRepository(), RecordingNotifier(), clockAt("2027-11-15T10:00:00Z"))()
+
+            assertEquals(clean.copy(tickets = clean.tickets + Ticket("22222", 1_000)), repo.current())
+        }
+
+    @Test
+    fun nothingIsWrittenWithinTheSameCycle() =
+        runTest {
+            val repo = FakeTicketRepository(after2026)
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.OFFICIAL, mapOf("07834" to 2_000)))
+            val june = clockAt("2027-06-30T23:59:59Z")
+
+            assertEquals(Outcome.OutsideWindow, CheckTicketsUseCase(repo, lottery, RecordingNotifier(), june)())
+            assertEquals(0, repo.updates)
+            val outcome = CheckTicketsUseCase(repo, lottery, RecordingNotifier(), june)(manual = true)
+
+            assertEquals(Outcome.Final(emptyList()), outcome)
+            assertEquals(after2026, repo.current())
+        }
+
+    @Test
+    fun outsideTheWindowNothingIsWrittenEvenWithAnOldState() =
+        runTest {
+            val repo = FakeTicketRepository(after2026)
+            val check =
+                CheckTicketsUseCase(repo, FakeLotteryRepository(), RecordingNotifier(), clockAt("2027-12-22T13:30:00Z"))
+
+            assertEquals(Outcome.OutsideWindow, check())
+            assertEquals(0, repo.updates)
+        }
+
+    @Test
+    fun aFailureInTheNewDrawDoesNotBringBackTheOldPrizes() =
+        runTest {
+            val repo = FakeTicketRepository(after2026)
+            val lottery = FakeLotteryRepository(error = IllegalStateException("blocked"))
+
+            val outcome =
+                CheckTicketsUseCase(repo, lottery, RecordingNotifier(), clockAt("2027-12-22T08:00:00Z"))()
+
+            assertIs<Outcome.Failed>(outcome)
+            assertEquals(clean.copy(lastCheckFailed = true), repo.current())
+        }
 }

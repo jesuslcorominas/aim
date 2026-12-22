@@ -17,7 +17,8 @@ import kotlin.time.Clock
  *
  * Numbers with a prize keep being checked, because a number can add prizes as the draw goes on
  * (a main prize plus the approximations, the hundred and the reintegro). A prize is notified the first
- * time it appears and again only when its amount changes.
+ * time it appears and again only when its amount changes. The first check of a new draw forgets the
+ * prizes of the previous one.
  */
 class CheckTicketsUseCase(
     private val tickets: TicketRepository,
@@ -67,7 +68,7 @@ class CheckTicketsUseCase(
         mutex.withLock {
             val now = clock.now().toEpochMilliseconds()
             if (!manual && isAutoCheckOver(now)) return@withLock Outcome.OutsideWindow
-            val current = tickets.current()
+            val current = currentForDrawAt(now)
             val numbers = current.tickets.map { it.number }.toSet()
             if (numbers.isEmpty()) return@withLock Outcome.NothingToCheck
             upcomingDrawStart(now)?.let { return@withLock Outcome.BeforeDraw(it) }
@@ -107,6 +108,13 @@ class CheckTicketsUseCase(
             if (toNotify.isNotEmpty()) notifier.notify(toNotify)
             Outcome.Checked(toNotify)
         }
+
+    /** The stored state, forgetting first (and storing it) what belongs to a previous draw. */
+    private suspend fun currentForDrawAt(now: Long): AppState {
+        val stored = tickets.current()
+        if (stored.forDrawAt(now, drawYear) === stored) return stored
+        return tickets.update { it.forDrawAt(now, drawYear) }
+    }
 
     private suspend fun notifyStored(): List<PrizeNotification> {
         val toNotify = mutableListOf<PrizeNotification>()
