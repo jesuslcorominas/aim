@@ -50,15 +50,21 @@ import kotlin.time.Duration.Companion.milliseconds
  * Follows the draw from the background: a foreground service (with its ongoing notification) that
  * checks every 5 minutes from the start of the draw until 14:30 (or the official list), so the app does not need
  * to stay open. It is started when the app is opened during the draw, or at 9:00 on the 22nd by an
- * exact alarm (when the user allows exact alarms) or by WorkManager (which Doze may delay a little).
+ * exact alarm (when the user allows exact alarms). Without exact alarms, an inexact alarm allowed in
+ * Doze arrives at 9:00 but Android does not let it start the service, so it posts the "draw starts"
+ * notice instead. WorkManager backs both up, but Doze and Battery Saver hold it back.
  */
 object DrawWatch : KoinComponent {
     private const val CHANNEL_ID = "draw-watch"
     private const val START_CHANNEL_ID = "draw-start"
     const val NOTIFICATION_ID = 1_000_000
-    private const val START_NOTIFICATION_ID = 1_000_001
+    const val START_NOTIFICATION_ID = 1_000_001
     private const val START_WORK = "draw-start"
     private const val ALARM_REQUEST = 1
+    private const val PREFS = "draw-start"
+    private const val KEY_NOTIFIED_YEAR = "notified-year"
+    private const val KEY_WARNING_DISMISSED_YEAR = "dialog-dismissed-year"
+    private const val NO_YEAR = -1
 
     private val repository: TicketRepository by inject()
 
@@ -88,6 +94,36 @@ object DrawWatch : KoinComponent {
         if (isDue(state)) start(context) else scheduleStart(context)
     }
 
+    /** What the app cannot do at 9:00 without a permission, to tell the user before the draw. */
+    enum class Warning { NOTIFICATIONS, EXACT_ALARMS }
+
+    /**
+     * Before the draw, with numbers saved: the missing permission that keeps the app from starting on
+     * its own (exact alarms) or from telling the user (notifications). Null once dismissed this year.
+     */
+    suspend fun preDrawWarning(context: Context): Warning? {
+        val now = System.currentTimeMillis()
+        if (DrawCalendar.upcomingDrawStart(now) == null) return null
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_WARNING_DISMISSED_YEAR, NO_YEAR) == DrawCalendar.drawYear(now)) return null
+        if (repository.current().tickets.isEmpty()) return null
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        return when {
+            !NotificationManagerCompat.from(context).areNotificationsEnabled() -> Warning.NOTIFICATIONS
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms() -> Warning.EXACT_ALARMS
+            else -> null
+        }
+    }
+
+    /** "Not now": the warning does not come back until the next draw. */
+    fun dismissPreDrawWarning(context: Context) {
+        context
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_WARNING_DISMISSED_YEAR, DrawCalendar.drawYear(System.currentTimeMillis()))
+            .apply()
+    }
+
     /** Starts the service. Returns false where Android does not allow it (app in the background). */
     fun start(context: Context): Boolean =
         try {
@@ -103,20 +139,31 @@ object DrawWatch : KoinComponent {
             false
         }
 
-    /** Arms the start of the service at 9:00 on the 22nd. Nothing to do once the draw has begun. */
-    fun scheduleStart(context: Context) {
+    /**
+     * Arms the start of the service at 9:00 on the 22nd. Returns false, arming nothing, once the draw
+     * has begun.
+     */
+    fun scheduleStart(context: Context): Boolean {
         val now = System.currentTimeMillis()
-        val start = DrawCalendar.upcomingDrawStart(now) ?: return
+        val start = DrawCalendar.upcomingDrawStart(now) ?: return false
         val alarms = context.getSystemService(AlarmManager::class.java)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, start, alarmIntent(context))
+        } else {
+            // Inexact but allowed in Doze and Battery Saver; timed so that its window ends at 9:00.
+            alarms.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                DrawStartAlarm.inexactTrigger(now, start),
+                alarmIntent(context),
+            )
         }
-        // Backup for when exact alarms are not allowed or the alarm is lost (reboot).
+        // Backup for when the alarm is lost (reboot). Doze and Battery Saver can hold it back for long.
         val work =
             OneTimeWorkRequestBuilder<DrawStartWorker>()
                 .setInitialDelay(start - now, TimeUnit.MILLISECONDS)
                 .build()
         WorkManager.getInstance(context).enqueueUniqueWork(START_WORK, ExistingWorkPolicy.REPLACE, work)
+        return true
     }
 
     /** At 9:00, from the background: starts the service or, if Android refuses, asks the user to open the app. */
@@ -126,8 +173,14 @@ object DrawWatch : KoinComponent {
         if (!start(context)) notifyDrawStarted(context)
     }
 
+    // Synchronized: the alarm and DrawStartWorker can run at the same moment.
+    @Synchronized
     private fun notifyDrawStarted(context: Context) {
         if (!canNotify(context)) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val year = DrawCalendar.drawYear(System.currentTimeMillis())
+        val notified = prefs.getInt(KEY_NOTIFIED_YEAR, NO_YEAR).takeIf { it != NO_YEAR }
+        if (!DrawStartAlarm.shouldNotify(notified, year)) return
         val notification =
             NotificationCompat
                 .Builder(context, START_CHANNEL_ID)
@@ -140,6 +193,7 @@ object DrawWatch : KoinComponent {
                 .build()
         @Suppress("MissingPermission") // Checked by canNotify.
         NotificationManagerCompat.from(context).notify(START_NOTIFICATION_ID, notification)
+        prefs.edit().putInt(KEY_NOTIFIED_YEAR, year).commit()
     }
 
     fun ongoing(
@@ -219,6 +273,8 @@ class DrawWatchService :
             DrawWatch.ongoing(this, state),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
         )
+        // The service follows the draw now: the notice asking to open the app is no longer needed.
+        NotificationManagerCompat.from(this).cancel(DrawWatch.START_NOTIFICATION_ID)
         if (loop?.isActive != true) loop = scope.launch { watch() }
         return START_NOT_STICKY
     }
@@ -266,7 +322,10 @@ class DrawWatchService :
     }
 }
 
-/** The exact alarm of 9:00 on the 22nd. An exact alarm lets the app start a foreground service. */
+/**
+ * The alarm of 9:00 on the 22nd. An exact alarm lets the app start a foreground service; the inexact
+ * one (without exact alarms) does not, and may arrive before 9:00, so then it is armed again.
+ */
 class DrawStartReceiver :
     BroadcastReceiver(),
     KoinComponent {
@@ -274,6 +333,8 @@ class DrawStartReceiver :
         context: Context,
         intent: Intent,
     ) {
+        // Before 9:00 it is armed again, closer; one reading of the clock decides both cases.
+        if (DrawWatch.scheduleStart(context)) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
