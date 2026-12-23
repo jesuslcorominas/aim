@@ -6,20 +6,52 @@ on:
     branches:
       - main
 
-# Nothing by default. github-release writes the release with GITHUB_TOKEN; sync-develop
-# acts as botominas and only needs to read with GITHUB_TOKEN.
+# Nothing by default. promote only reads the repo; github-release writes the release with
+# GITHUB_TOKEN; sync-develop acts as botominas and only needs to read with GITHUB_TOKEN.
 permissions: {}
+
+env:
+  PACKAGE_NAME: com.jesuslcorominas.aim
 
 jobs:
   # ─────────────────────────────────────────────────────────────
-  # 1. GitHub Release (only on release/* merges)
+  # 1. Promote to production (only on release/* merges)
+  # publish-android.yml already uploaded app.versionCode to the beta track from the release
+  # branch. This assigns that same code to production: nothing is built or uploaded. Full
+  # rollout by default; the repo variable PLAY_ROLLOUT_FRACTION (in (0, 1]) makes it staged.
+  # It fails, and publishes nothing, if the code is not in beta or a secret is missing.
+  # ─────────────────────────────────────────────────────────────
+  promote:
+    name: Promote to production
+    if: |
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Promote versionCode from beta to production
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_ROLLOUT_FRACTION: ${{ vars.PLAY_ROLLOUT_FRACTION }}
+        run: |
+          CODE=$(grep -E '^app\.versionCode=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          bash .github/scripts/play-release.sh promote "$CODE"
+
+  # ─────────────────────────────────────────────────────────────
+  # 2. GitHub Release (only on release/* merges, and only once promote succeeded)
   # The version comes from app.versionName in gradle.properties.
   # ─────────────────────────────────────────────────────────────
   github-release:
     name: Create GitHub Release
+    needs: promote
     if: |
       github.event.pull_request.merged == true &&
-      startsWith(github.event.pull_request.head.ref, 'release/')
+      startsWith(github.event.pull_request.head.ref, 'release/') &&
+      needs.promote.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -48,7 +80,8 @@ jobs:
           prerelease: false
 
   # ─────────────────────────────────────────────────────────────
-  # 2. Sync main → develop (on any merge to main)
+  # 3. Sync main → develop (on any merge to main)
+  # Independent of promote: develop gets main back even if the promotion failed.
   # Always opens a PR (develop is protected by CI Gate). Without conflicts it
   # enables auto-merge so it lands as soon as CI passes.
   # ─────────────────────────────────────────────────────────────
