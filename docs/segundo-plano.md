@@ -59,6 +59,12 @@ premio nuevo. Para eso la app tiene que poder ejecutarse en segundo plano:
     arrancar el servicio desde segundo plano, en su lugar sale el aviso «¡Empieza el sorteo!» y, al
     tocarlo, se abre la app y arranca el servicio.
 
+  Sin la alarma exacta, el arranque de las 9:00 depende solo de `DrawStartWorker`, que Android puede
+  retrasar. Pasó el 22/12/2026 en un Pixel 10 Pro con Android 17 y sin ese permiso: el trabajo no corrió
+  hasta las 9:18, al abrir la app, y entonces arrancó el servicio; el aviso no llegó a salir. La causa no
+  está confirmada: la hipótesis es que el ahorro de batería retuvo los trabajos de la app
+  ([#36](https://github.com/jesuslcorominas/aim/issues/36)).
+
   Android 15 limita los servicios `dataSync` a 6 horas al día (`onTimeout`); la ventana de 9:00 a
   14:30 cabe en ese límite.
 - **Android: WorkManager** como respaldo. El trabajo periódico tiene un mínimo de 15 minutos, así que

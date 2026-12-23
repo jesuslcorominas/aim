@@ -112,7 +112,8 @@ La versión de la app está en `gradle.properties` (`app.versionName`, `app.vers
 - `pr-checks.yml` (PRs a `develop`): ktlint y la comprobación de la ficha de Play
   (`distribution/play/tools/check_play_assets.py` y sus tests), tests en la JVM con cobertura
   (comentario en la PR), build de Android debug y release, y tests y build de iOS en simulador. El
-  check requerido es `CI Gate`.
+  check requerido es `CI Gate`, que no espera al build de iOS: necesita un runner macOS y, cuando no
+  hay ninguno libre, se cancelaba y bloqueaba la PR. Su resultado se sigue viendo en la PR.
 - `pr-agent.yml`: revisión automática de la PR con PR-Agent; es consultiva y no bloquea.
 - `develop-build.yml` (merge en `develop`): `./gradlew build` completo en macOS; si falla, abre una
   issue.
