@@ -2,6 +2,7 @@ package com.jesuslcorominas.aim.core
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.forDrawAt
@@ -38,6 +39,12 @@ class DrawCycleTest {
     @Test
     fun aNewDrawArchivesTheOldOneAndKeepsTheNumbersAndTheirAmounts() {
         assertEquals(clean2027, after2026.forDrawAt(millis("2027-12-22T08:00:00Z")))
+    }
+
+    @Test
+    fun theMainPrizesOfTheOldDrawAreDroppedAndNotArchived() {
+        val withMainPrizes = after2026.copy(drawYear = 2026, mainPrizes = MainPrizes(2026, List(13) { "00001" }))
+        assertEquals(clean2027, withMainPrizes.forDrawAt(millis("2027-12-22T08:00:00Z")))
     }
 
     @Test

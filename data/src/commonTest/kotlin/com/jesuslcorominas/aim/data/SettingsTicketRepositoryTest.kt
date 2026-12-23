@@ -2,6 +2,7 @@ package com.jesuslcorominas.aim.data
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.forDrawAt
@@ -10,6 +11,7 @@ import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class SettingsTicketRepositoryTest {
@@ -114,5 +116,42 @@ class SettingsTicketRepositoryTest {
             background.update { it.copy(tickets = listOf(Ticket("11111", 2_000))) }
             ui.update { it.copy(drawStatus = DrawStatus.IN_PROGRESS) }
             assertEquals(listOf(Ticket("11111", 2_000)), ui.current().tickets)
+        }
+
+    @Test
+    fun keepsTheMainPrizesWithTheirPendingOnes() =
+        runTest {
+            val settings = MapSettings()
+            val prizes = MainPrizes(2026, listOf("11076", null, "65539") + List(9) { null } + "42599")
+            SettingsTicketRepository(settings).update { it.copy(drawYear = 2026, mainPrizes = prizes) }
+            assertEquals(prizes, SettingsTicketRepository(settings).current().mainPrizes)
+        }
+
+    @Test
+    fun readsWhatTheVersionWithHistoryStoredWithoutMainPrizes() =
+        runTest {
+            val stored =
+                """{"tickets":[{"number":"07834","amountCents":2000}],"drawYear":2027,""" +
+                    """"history":[{"year":2026,"tickets":[{"number":"07834","amountCents":2000,""" +
+                    """"prizePerDecimoCents":2000}],"drawStatus":"OFFICIAL"}]}"""
+            val state = SettingsTicketRepository(MapSettings("aim.state" to stored)).current()
+            assertNull(state.mainPrizes)
+            assertEquals(
+                AppState(
+                    tickets = listOf(Ticket("07834", 2_000)),
+                    drawYear = 2027,
+                    history = listOf(PastDraw(2026, listOf(Ticket("07834", 2_000, 2_000)), DrawStatus.OFFICIAL)),
+                ),
+                state,
+            )
+        }
+
+    @Test
+    fun mainPrizesWithoutThirteenPositionsAreDropped() =
+        runTest {
+            val stored = """{"tickets":[],"drawYear":2026,"mainPrizes":{"year":2026,"numbers":["11076",null]}}"""
+            val state = SettingsTicketRepository(MapSettings("aim.state" to stored)).current()
+            assertNull(state.mainPrizes)
+            assertEquals(2026, state.drawYear)
         }
 }

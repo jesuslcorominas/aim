@@ -2,6 +2,7 @@ package com.jesuslcorominas.aim.data.local
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.repository.TicketRepository
@@ -83,6 +84,19 @@ internal class SettingsTicketRepository(
         }
     }
 
+    @Serializable
+    private data class StoredMainPrizes(
+        val year: Int,
+        val numbers: List<String?> = emptyList(),
+    ) {
+        /** Null when it does not hold every main prize: something else wrote it. */
+        fun toMainPrizes() = if (numbers.size == MainPrizes.COUNT) MainPrizes(year, numbers) else null
+
+        companion object {
+            fun from(prizes: MainPrizes) = StoredMainPrizes(prizes.year, prizes.numbers)
+        }
+    }
+
     // The fields after lastCheckFailed are missing in what version 1.0.2 and earlier stored.
     @Serializable
     private data class StoredState(
@@ -93,6 +107,7 @@ internal class SettingsTicketRepository(
         val lastCheckFailed: Boolean = false,
         val drawYear: Int? = null,
         val history: List<StoredPastDraw> = emptyList(),
+        val mainPrizes: StoredMainPrizes? = null,
     ) {
         fun toState() =
             AppState(
@@ -102,6 +117,7 @@ internal class SettingsTicketRepository(
                 lastCheckFailed = lastCheckFailed,
                 drawYear = drawYear,
                 history = history.map { it.toPastDraw() },
+                mainPrizes = mainPrizes?.toMainPrizes(),
             )
 
         companion object {
@@ -113,6 +129,7 @@ internal class SettingsTicketRepository(
                     lastCheckFailed = state.lastCheckFailed,
                     drawYear = state.drawYear,
                     history = state.history.map(StoredPastDraw::from),
+                    mainPrizes = state.mainPrizes?.let(StoredMainPrizes::from),
                 )
         }
     }
