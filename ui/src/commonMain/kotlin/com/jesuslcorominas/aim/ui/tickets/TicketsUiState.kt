@@ -23,6 +23,8 @@ data class TicketsUiState(
     val scanReview: ScanReview? = null,
     /** A one-off message (a photo that could not be read). */
     val message: String? = null,
+    /** The draws of previous years, the latest first. Read-only. */
+    val history: List<PastDrawItem> = emptyList(),
 )
 
 data class TicketItem(
@@ -30,6 +32,15 @@ data class TicketItem(
     val played: String,
     val prize: String,
     val won: Boolean,
+)
+
+/** A draw of a previous year. [note] warns when its prizes may be incomplete. */
+data class PastDrawItem(
+    val year: Int,
+    val items: List<TicketItem>,
+    val totalPlayed: String,
+    val totalWon: String,
+    val note: String? = null,
 )
 
 /** The add or edit sheet. [originalNumber] is null when adding. */

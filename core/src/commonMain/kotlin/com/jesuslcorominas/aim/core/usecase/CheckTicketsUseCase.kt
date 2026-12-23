@@ -17,8 +17,8 @@ import kotlin.time.Clock
  *
  * Numbers with a prize keep being checked, because a number can add prizes as the draw goes on
  * (a main prize plus the approximations, the hundred and the reintegro). A prize is notified the first
- * time it appears and again only when its amount changes. The first check of a new draw forgets the
- * prizes of the previous one.
+ * time it appears and again only when its amount changes. The first check of a new draw archives the
+ * previous one.
  */
 class CheckTicketsUseCase(
     private val tickets: TicketRepository,
@@ -68,14 +68,15 @@ class CheckTicketsUseCase(
         mutex.withLock {
             val now = clock.now().toEpochMilliseconds()
             if (!manual && isAutoCheckOver(now)) return@withLock Outcome.OutsideWindow
+            val year = drawYear(now)
             val current = currentForDrawAt(now)
             val numbers = current.tickets.map { it.number }.toSet()
             if (numbers.isEmpty()) return@withLock Outcome.NothingToCheck
             upcomingDrawStart(now)?.let { return@withLock Outcome.BeforeDraw(it) }
-            if (current.isFinal(now)) return@withLock Outcome.Final(notifyStored())
+            if (current.isFinal(year)) return@withLock Outcome.Final(notifyStored())
             val results =
                 try {
-                    lottery.results(numbers, drawYear(now))
+                    lottery.results(numbers, year)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (
@@ -103,13 +104,14 @@ class CheckTicketsUseCase(
                     drawStatus = results.status,
                     lastCheckEpochMillis = now,
                     lastCheckFailed = false,
+                    drawYear = year,
                 )
             }
             if (toNotify.isNotEmpty()) notifier.notify(toNotify)
             Outcome.Checked(toNotify)
         }
 
-    /** The stored state, forgetting first (and storing it) what belongs to a previous draw. */
+    /** The stored state, archiving first (and storing it) what belongs to a previous draw. */
     private suspend fun currentForDrawAt(now: Long): AppState {
         val stored = tickets.current()
         if (stored.forDrawAt(now, drawYear) === stored) return stored
@@ -123,12 +125,11 @@ class CheckTicketsUseCase(
         return toNotify
     }
 
-    private fun AppState.isFinal(now: Long): Boolean {
-        val last = lastCheckEpochMillis ?: return false
-        return drawStatus == DrawStatus.OFFICIAL &&
-            drawYear(last) == drawYear(now) &&
+    private fun AppState.isFinal(year: Int): Boolean =
+        lastCheckEpochMillis != null &&
+            drawStatus == DrawStatus.OFFICIAL &&
+            ownDrawYear() == year &&
             tickets.all { it.prizePerDecimoCents != null }
-    }
 
     private fun Ticket.notifyIfChanged(toNotify: MutableList<PrizeNotification>): Ticket {
         val prize = prizeCents ?: return this

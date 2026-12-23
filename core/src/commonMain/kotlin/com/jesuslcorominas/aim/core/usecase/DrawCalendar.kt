@@ -17,16 +17,29 @@ object DrawCalendar {
     private const val AUTO_CHECK_MILLIS = 5 * MILLIS_PER_HOUR + 30 * 60_000L
     private const val DRAW_MONTH = 12
     private const val DRAW_DAY = 22
+
+    // Prizes can be claimed for three months: until 22 March, or the 23rd when the 22nd is a Sunday.
+    private const val CYCLE_START_MONTH = 3
+    private const val CYCLE_START_DAY = 24
     private const val DAYS_PER_400_YEARS = 146_097L
     private const val JANUARY_FIRST_MONTH_INDEX = 10
 
     /**
-     * Year of the draw whose results matter at [epochMillis] (UTC): the draw of 22 December of that
-     * year. Until the end of June the results of the previous December still count.
+     * Year of the draw whose results matter at [epochMillis]: the draw of 22 December of that year.
+     * Until 23 March the previous December still counts; the next draw takes over on 24 March at
+     * 00:00, Madrid time.
      */
     fun drawYear(epochMillis: Long): Int {
-        val (year, month) = yearAndMonth(epochMillis.floorDiv(MILLIS_PER_DAY))
-        return if (month <= 6) year - 1 else year
+        // Madrid is UTC+1 on 24 March: summer time never starts before the 25th.
+        val (year, month, day) = civilDate((epochMillis + MILLIS_PER_HOUR).floorDiv(MILLIS_PER_DAY))
+        val started = month > CYCLE_START_MONTH || (month == CYCLE_START_MONTH && day >= CYCLE_START_DAY)
+        return if (started) year else year - 1
+    }
+
+    /** Year of the last draw that had begun at [epochMillis]: the only one a successful check can be about. */
+    fun lastStartedDrawYear(epochMillis: Long): Int {
+        val year = drawYear(epochMillis)
+        return if (epochMillis < drawStartEpochMillis(year)) year - 1 else year
     }
 
     /** Start of the draw of [year]: 22 December at 9:00, Madrid time. No result exists before it. */
@@ -38,7 +51,7 @@ object DrawCalendar {
 
     /**
      * Whether the automatic checks of the draw that matters at [epochMillis] are over. From then on
-     * only the user asks for results, until the next draw comes up in July.
+     * only the user asks for results, until the next draw comes up on 24 March.
      */
     fun isAutoCheckOver(epochMillis: Long): Boolean = epochMillis >= autoCheckEndEpochMillis(drawYear(epochMillis))
 
@@ -46,7 +59,7 @@ object DrawCalendar {
     fun upcomingDrawStart(epochMillis: Long): Long? =
         drawStartEpochMillis(drawYear(epochMillis)).takeIf { epochMillis < it }
 
-    // Days since 1970-01-01 of a civil date (Howard Hinnant's algorithm, inverse of yearAndMonth).
+    // Days since 1970-01-01 of a civil date (Howard Hinnant's algorithm, inverse of civilDate).
     private fun daysSinceEpoch(
         year: Int,
         month: Int,
@@ -62,15 +75,16 @@ object DrawCalendar {
     }
 
     // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm), to keep core free of kotlinx-datetime.
-    private fun yearAndMonth(daysSinceEpoch: Long): Pair<Int, Int> {
+    private fun civilDate(daysSinceEpoch: Long): Triple<Int, Int, Int> {
         val z = daysSinceEpoch + 719_468
         val era = z.floorDiv(DAYS_PER_400_YEARS)
         val doe = z - era * DAYS_PER_400_YEARS
         val yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365
         val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
         val mp = (5 * doy + 2) / 153
+        val day = doy - (153 * mp + 2) / 5 + 1
         val month = if (mp < JANUARY_FIRST_MONTH_INDEX) mp + 3 else mp - 9
         val year = yoe + era * 400 + if (month <= 2) 1 else 0
-        return year.toInt() to month.toInt()
+        return Triple(year.toInt(), month.toInt(), day.toInt())
     }
 }

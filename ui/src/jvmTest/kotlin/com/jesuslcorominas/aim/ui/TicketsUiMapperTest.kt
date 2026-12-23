@@ -2,6 +2,7 @@ package com.jesuslcorominas.aim.ui
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.TicketError
@@ -161,9 +162,60 @@ class TicketsUiMapperTest {
             assertEquals("Aún sin comprobar", TicketsUiMapper.map(old, millis("2027-12-22T08:00:00Z")).status)
             assertEquals(
                 TicketsUiMapper.map(mixed, 0).totalWon,
-                TicketsUiMapper.map(old, millis("2027-06-30T23:59:59Z")).totalWon,
+                TicketsUiMapper.map(old, millis("2027-03-23T22:59:59Z")).totalWon,
             )
         }
+    }
+
+    @Test
+    fun theHistoryShowsEachYearWithItsTotals() {
+        val state =
+            AppState(
+                tickets = listOf(Ticket("00001", 2_000)),
+                drawYear = 2028,
+                history =
+                    listOf(
+                        PastDraw(
+                            2026,
+                            listOf(Ticket("00001", 2_000, 0), Ticket("00002", 500), Ticket("00003", 1_000, 125_000)),
+                            DrawStatus.OFFICIAL,
+                        ),
+                        PastDraw(2027, listOf(Ticket("00001", 2_000, 0)), DrawStatus.IN_PROGRESS),
+                    ),
+            )
+        val ui = TicketsUiMapper.map(state, Instant.parse("2028-11-15T10:00:00Z").toEpochMilliseconds())
+        assertEquals("0 €", ui.totalWon)
+        assertEquals("20 €", ui.totalPlayed)
+        val (y2027, y2026) = ui.history
+        assertEquals(listOf(2027, 2026), listOf(y2027.year, y2026.year))
+        assertEquals("35 €", y2026.totalPlayed)
+        assertEquals("625 €", y2026.totalWon)
+        assertEquals(
+            listOf("00003" to "¡Premio! 625 €", "00001" to "Sin premio", "00002" to "Sin comprobar"),
+            y2026.items.map { it.number to it.prize },
+        )
+        assertEquals(null, y2026.note)
+        // Checked for the last time with the draw on: a prize may have come later.
+        assertEquals("Sin premio en la última comprobación", y2027.items.single().prize)
+        assertTrue("pueden faltar premios" in y2027.note.orEmpty())
+    }
+
+    @Test
+    fun aFinishedCycleIsInTheHistoryEvenBeforeItIsArchived() {
+        val old = mixed.copy(drawYear = 2026)
+
+        fun historyAt(iso: String) = TicketsUiMapper.map(old, Instant.parse(iso).toEpochMilliseconds()).history
+        assertTrue(historyAt("2027-03-23T22:59:59Z").isEmpty())
+        assertEquals(2026, historyAt("2027-03-23T23:00:00Z").single().year)
+        // Never checked at all: nothing to warn about, every number says so.
+        val unchecked = AppState(listOf(Ticket("00001", 2_000)), drawYear = 2026)
+        val draw =
+            TicketsUiMapper
+                .map(unchecked, Instant.parse("2027-04-01T00:00:00Z").toEpochMilliseconds())
+                .history
+                .single()
+        assertEquals("Sin comprobar", draw.items.single().prize)
+        assertEquals(null, draw.note)
     }
 
     @Test

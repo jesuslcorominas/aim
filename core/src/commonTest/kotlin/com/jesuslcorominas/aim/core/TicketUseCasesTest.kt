@@ -1,22 +1,56 @@
 package com.jesuslcorominas.aim.core
 
 import com.jesuslcorominas.aim.core.model.AppState
+import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.Ticket
+import com.jesuslcorominas.aim.core.repository.TicketRepository
 import com.jesuslcorominas.aim.core.usecase.AddTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.TicketError
+import com.jesuslcorominas.aim.core.usecase.TicketResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class TicketUseCasesTest {
+    private fun clockAt(iso: String) =
+        object : Clock {
+            override fun now() = Instant.parse(iso)
+        }
+
+    private val clock = clockAt("2026-12-22T10:00:00Z")
+
+    // The first change of the new cycle may come before its first check.
+    private val after2026 = AppState(listOf(Ticket("07834", 2_000, 2_000, 2_000)), DrawStatus.OFFICIAL, drawYear = 2026)
+    private val archived2026 = listOf(PastDraw(2026, listOf(Ticket("07834", 2_000, 2_000)), DrawStatus.OFFICIAL))
+    private val spring = clockAt("2027-03-24T00:00:00Z")
+
+    @Test
+    fun changingTheListArchivesThePreviousDrawAsItWas() =
+        runTest {
+            suspend fun assertArchives(
+                expected: List<Ticket>,
+                change: suspend (TicketRepository) -> TicketResult,
+            ) {
+                val repo = FakeTicketRepository(after2026)
+                assertNull(change(repo))
+                assertEquals(AppState(expected, drawYear = 2027, history = archived2026), repo.current())
+            }
+            assertArchives(listOf(Ticket("07834", 2_500))) { AddTicketUseCase(it, spring)("07834", 500) }
+            assertArchives(listOf(Ticket("11111", 500))) { EditTicketUseCase(it, spring)("07834", "11111", 500) }
+            assertArchives(emptyList()) { DeleteTicketUseCase(it, spring)("07834") }
+        }
+
     @Test
     fun addsANewNumber() =
         runTest {
             val repo = FakeTicketRepository()
-            assertNull(AddTicketUseCase(repo)("07834", 2_000))
+            assertNull(AddTicketUseCase(repo, clock)("07834", 2_000))
             assertEquals(listOf(Ticket("07834", 2_000)), repo.current().tickets)
         }
 
@@ -24,7 +58,7 @@ class TicketUseCasesTest {
     fun addingAnExistingNumberAddsTheAmountAndKeepsThePrize() =
         runTest {
             val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000, prizePerDecimoCents = 0))))
-            assertNull(AddTicketUseCase(repo)("07834", 500))
+            assertNull(AddTicketUseCase(repo, clock)("07834", 500))
             assertEquals(listOf(Ticket("07834", 2_500, prizePerDecimoCents = 0)), repo.current().tickets)
         }
 
@@ -32,7 +66,7 @@ class TicketUseCasesTest {
     fun addRejectsInvalidInput() =
         runTest {
             val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 1_999_000))))
-            val add = AddTicketUseCase(repo)
+            val add = AddTicketUseCase(repo, clock)
             assertEquals(TicketError.INVALID_NUMBER, add("7834", 2_000))
             assertEquals(TicketError.INVALID_AMOUNT, add("11111", 0))
             assertEquals(TicketError.INVALID_AMOUNT, add("07834", 2_000))
@@ -43,7 +77,7 @@ class TicketUseCasesTest {
     fun editingTheAmountKeepsThePrize() =
         runTest {
             val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000, 100_000, 100_000))))
-            assertNull(EditTicketUseCase(repo)("07834", "07834", 1_000))
+            assertNull(EditTicketUseCase(repo, clock)("07834", "07834", 1_000))
             assertEquals(Ticket("07834", 1_000, 100_000, 100_000), repo.current().tickets.single())
         }
 
@@ -51,7 +85,7 @@ class TicketUseCasesTest {
     fun editingTheNumberForgetsThePrize() =
         runTest {
             val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000, 100_000, 100_000))))
-            assertNull(EditTicketUseCase(repo)("07834", "11111", 2_000))
+            assertNull(EditTicketUseCase(repo, clock)("07834", "11111", 2_000))
             assertEquals(Ticket("11111", 2_000), repo.current().tickets.single())
         }
 
@@ -59,7 +93,7 @@ class TicketUseCasesTest {
     fun editRejectsDuplicatesMissingAndInvalid() =
         runTest {
             val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000), Ticket("11111", 2_000))))
-            val edit = EditTicketUseCase(repo)
+            val edit = EditTicketUseCase(repo, clock)
             assertEquals(TicketError.DUPLICATED_NUMBER, edit("07834", "11111", 2_000))
             assertEquals(TicketError.NOT_FOUND, edit("22222", "33333", 2_000))
             assertEquals(TicketError.INVALID_NUMBER, edit("07834", "1", 2_000))
@@ -70,7 +104,7 @@ class TicketUseCasesTest {
     fun deletesANumber() =
         runTest {
             val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000), Ticket("11111", 2_000))))
-            val delete = DeleteTicketUseCase(repo)
+            val delete = DeleteTicketUseCase(repo, clock)
             assertNull(delete("07834"))
             assertEquals(TicketError.NOT_FOUND, delete("07834"))
             assertEquals(listOf(Ticket("11111", 2_000)), repo.current().tickets)

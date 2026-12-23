@@ -23,6 +23,9 @@ te avisa con una notificación cuando alguno tiene premio.
 - La lista muestra cada número con lo jugado y su premio, con los totales jugado y ganado, y permite
   editar y eliminar. Se puede ordenar por número, por cantidad jugada o por premio (el orden por
   defecto, con los pendientes de comprobar al final); la elección se guarda en el móvil.
+- Guarda un histórico: el 24 de marzo, cuando los décimos ya han caducado, archiva el sorteo de
+  diciembre con lo jugado y lo ganado en cada número, en solo lectura, y deja la lista preparada para el
+  siguiente con los mismos números.
 
 No hay backend propio, cuentas ni notificaciones push: tus números se guardan solo en el móvil.
 [Política de privacidad](https://jesuslcorominas.github.io/aim/privacidad.html).

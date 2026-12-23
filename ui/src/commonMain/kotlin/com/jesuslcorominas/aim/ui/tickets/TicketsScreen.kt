@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,13 +68,14 @@ fun TicketsScreen(
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
     onSortChange: (TicketSort) -> Unit,
+    onHistory: () -> Unit,
 ) {
     Scaffold(
         containerColor = AimColors.Background,
         floatingActionButton = { AddButton(state.addSource, onAdd, onUnlockAddSource) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-            Header(state, onCheckNow)
+            Header(state, onCheckNow, onHistory)
             if (state.items.isEmpty()) {
                 EmptyState(onAdd)
             } else {
@@ -205,6 +207,7 @@ private fun SortSelector(
 private fun Header(
     state: TicketsUiState,
     onCheckNow: () -> Unit,
+    onHistory: () -> Unit,
 ) {
     Column(
         Modifier
@@ -222,6 +225,11 @@ private fun Header(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
+            if (state.history.isNotEmpty()) {
+                IconButton(onClick = onHistory) {
+                    Icon(AimIcons.History, contentDescription = "Sorteos anteriores", tint = Color.White)
+                }
+            }
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (state.checking) {
                     CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
@@ -244,7 +252,7 @@ private fun Header(
 }
 
 @Composable
-private fun Total(
+internal fun Total(
     label: String,
     value: String,
     highlighted: Boolean,
@@ -269,6 +277,22 @@ private fun TicketRow(
     item: TicketItem,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+) {
+    TicketCard(item) {
+        IconButton(onClick = onEdit) {
+            Icon(AimIcons.Edit, contentDescription = "Editar ${item.number}", tint = AimColors.TextMuted)
+        }
+        IconButton(onClick = onDelete) {
+            Icon(AimIcons.Delete, contentDescription = "Eliminar ${item.number}", tint = AimColors.Danger)
+        }
+    }
+}
+
+/** A number with what is played and its prize. Without [actions] it is read-only. */
+@Composable
+internal fun TicketCard(
+    item: TicketItem,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -299,12 +323,7 @@ private fun TicketRow(
                 }
                 PrizeChip(item)
             }
-            IconButton(onClick = onEdit) {
-                Icon(AimIcons.Edit, contentDescription = "Editar ${item.number}", tint = AimColors.TextMuted)
-            }
-            IconButton(onClick = onDelete) {
-                Icon(AimIcons.Delete, contentDescription = "Eliminar ${item.number}", tint = AimColors.Danger)
-            }
+            actions()
         }
     }
 }
@@ -371,7 +390,7 @@ private fun EmptyState(onAdd: () -> Unit) {
 
 /** The app looks like the lottery's website, so it says in plain words that it is not the official one. */
 @Composable
-private fun Disclaimer(modifier: Modifier = Modifier) {
+internal fun Disclaimer(modifier: Modifier = Modifier) {
     Text(
         "App no oficial, sin relación con Loterías y Apuestas del Estado. Comprueba siempre tus décimos en los canales oficiales.",
         fontSize = 12.sp,

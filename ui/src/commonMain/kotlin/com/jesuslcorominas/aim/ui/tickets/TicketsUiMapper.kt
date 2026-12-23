@@ -2,6 +2,7 @@ package com.jesuslcorominas.aim.ui.tickets
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.PrizeCalculator
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.DrawCalendar
@@ -14,13 +15,14 @@ object TicketsUiMapper {
     private const val MILLIS_PER_MINUTE = 60_000L
     private const val MINUTES_PER_HOUR = 60L
     private const val MINUTES_PER_DAY = 1_440L
+    private val FINISHED = setOf(DrawStatus.PROVISIONAL, DrawStatus.OFFICIAL)
 
     fun map(
         state: AppState,
         nowEpochMillis: Long,
         sort: TicketSort = TicketSort.DEFAULT,
     ): TicketsUiState {
-        // The prizes of a previous draw are not shown, even before the first check forgets them.
+        // A previous draw is shown in the history, even before the first check archives it.
         val current = state.forDrawAt(nowEpochMillis)
         return TicketsUiState(
             items = current.tickets.sortedWith(sort.comparator).map { item(it, current.drawStatus) },
@@ -29,6 +31,31 @@ object TicketsUiMapper {
             totalWon = Money.format(current.tickets.sumOf { it.prizeCents ?: 0 }),
             status = status(current, nowEpochMillis),
             live = current.drawStatus == DrawStatus.IN_PROGRESS,
+            history = current.history.sortedByDescending { it.year }.map { pastDraw(it, sort) },
+        )
+    }
+
+    private fun pastDraw(
+        draw: PastDraw,
+        sort: TicketSort,
+    ): PastDrawItem {
+        val finished = draw.drawStatus in FINISHED
+        return PastDrawItem(
+            year = draw.year,
+            items =
+                draw.tickets.sortedWith(sort.comparator).map {
+                    val item = item(it, draw.drawStatus)
+                    when (it.prizeCents) {
+                        null -> item.copy(prize = "Sin comprobar")
+                        0L -> item.copy(prize = if (finished) "Sin premio" else "Sin premio en la última comprobación")
+                        else -> item
+                    }
+                },
+            totalPlayed = Money.format(draw.tickets.sumOf { it.amountCents }),
+            totalWon = Money.format(draw.tickets.sumOf { it.prizeCents ?: 0 }),
+            note =
+                "La última comprobación fue antes de que terminara el sorteo: pueden faltar premios."
+                    .takeIf { !finished && draw.tickets.any { it.prizeCents != null } },
         )
     }
 
@@ -43,7 +70,7 @@ object TicketsUiMapper {
                 prize > 0 && ticket.prizePerDecimoCents == PrizeCalculator.DECIMO_PRICE_CENTS ->
                     "Reintegro · ${Money.format(prize)}"
                 prize > 0 -> "¡Premio! ${Money.format(prize)}"
-                drawStatus in setOf(DrawStatus.PROVISIONAL, DrawStatus.OFFICIAL) -> "Sin premio"
+                drawStatus in FINISHED -> "Sin premio"
                 else -> "Sin premio por ahora"
             }
         return TicketItem(ticket.number, Money.format(ticket.amountCents), text, won = (prize ?: 0) > 0)

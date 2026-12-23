@@ -21,22 +21,26 @@ un escaneo.
 
 ## De un año al siguiente
 
-El ciclo de un sorteo va del 1 de julio al 30 de junio (en UTC): los premios de diciembre se mantienen
-hasta entonces. La primera comprobación del ciclo nuevo, automática o manual, olvida los premios, lo
-notificado y el estado del sorteo anterior, y conserva los números y lo jugado. Se guarda aunque el
-sorteo no haya empezado (`BeforeDraw`), y así un número que repite el importe del año anterior se vuelve
-a notificar. `OutsideWindow` sigue sin guardar nada. Aunque no haya habido ninguna comprobación en el
-ciclo nuevo, la lista oficial del año anterior no impide que el servicio arranque el 22; las demás
-condiciones, y el aviso «¡Empieza el sorteo!» que sale si Android no lo deja arrancar, están en
-[Notificaciones locales](#notificaciones-locales).
+El ciclo de un sorteo va del 24 de marzo a las 00:00 (hora de Madrid) al 23 de marzo del año siguiente.
+Los décimos caducan a los tres meses, el 22 de marzo, o el 23 si el 22 es domingo; con el 24 ya no queda
+nada por cobrar. La primera comprobación del ciclo nuevo, automática o manual, archiva el sorteo que
+termina (números, jugado y ganado) y conserva en la lista los números y lo jugado. Si antes se añade,
+edita o elimina un número, se archiva en ese momento, antes de aplicar el cambio. Se guarda aunque el
+sorteo no haya empezado (`BeforeDraw`). Los premios archivados no se vuelven a comprobar ni a notificar,
+y un número que repite el importe del año anterior sí se notifica. `OutsideWindow` sigue sin guardar
+nada. Aunque no haya habido ninguna comprobación en el ciclo nuevo, la lista oficial del año anterior no
+impide que el servicio arranque el 22; las demás condiciones, y el aviso «¡Empieza el sorteo!» que sale
+si Android no lo deja arrancar, están en [Notificaciones locales](#notificaciones-locales).
 
 Si la app pasa meses sin abrirse, Android puede hibernarla (sin trabajos ni alarmas y con permisos
 retirados), así que conviene abrirla antes del sorteo. Esto se deduce de la documentación de Android; no
 se ha probado con la app.
 
-El ciclo depende de la fecha del móvil. Si está mal puesta y cae en otro ciclo, una comprobación puede
-borrar los premios (nunca los números); con la fecha corregida, una comprobación manual los recupera
-mientras las fuentes publiquen ese sorteo, y se notifican otra vez.
+El ciclo depende de la fecha del móvil. Si está adelantada y cae en otro ciclo, el sorteo se archiva
+antes de tiempo, y no se deshace al corregirla: los premios siguen en el histórico. Con la fecha
+corregida, una comprobación manual los trae también a la lista mientras las fuentes publiquen ese sorteo,
+y se notifican otra vez. Al llegar el 24 de marzo ese año se actualiza en el histórico, sin duplicarse y
+sin perder los números ni los premios ya archivados. Con la fecha atrasada no se archiva nada.
 
 ## Notificaciones locales
 
