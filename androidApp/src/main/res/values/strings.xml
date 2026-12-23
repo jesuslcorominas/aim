@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">¿Ya soy millonario?</string>
+    <string name="pre_draw_title">Para que no te pierdas el sorteo</string>
+    <string name="pre_draw_exact_alarms">Sin el permiso «Alarmas y recordatorios», a las 9:00 del 22 la app solo podrá avisarte y tendrás que tocar el aviso para que siga tus números. Con el permiso, empezará sola.</string>
+    <string name="pre_draw_notifications">Las notificaciones están desactivadas: la app no podrá avisarte de que empieza el sorteo ni de tus premios.</string>
+    <string name="pre_draw_allow">Permitir</string>
+    <string name="pre_draw_not_now">Ahora no</string>
 </resources>
