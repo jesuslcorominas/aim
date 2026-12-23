@@ -1,7 +1,43 @@
 # Publicación en Google Play
 
-`publish-android.yml` genera el bundle firmado (`:androidApp:bundleRelease`, con R8) en cada merge a
-`main` y lo sube a la pista **interna**. La promoción a producción se hace en Play Console.
+La publicación va en dos pasos, los dos en CI:
+
+1. **Prueba abierta (beta).** Cada push a una rama `release/x.y.z` lanza `publish-android.yml`, que
+   genera el bundle firmado (`:androidApp:bundleRelease`, con R8) y lo sube a la pista **beta** de Play
+   con las Novedades de `distribution/whatsnew/`.
+2. **Producción.** Al fusionar la PR de la release en `main`, el job `promote` de `post-release.yml`
+   asigna a la pista **production** ese mismo `app.versionCode`, que ya está en beta. No se compila ni se
+   sube nada nuevo. La GitHub Release se crea solo si la promoción sale bien.
+
+Un push a `main` no publica nada por sí solo.
+
+### El versionCode
+
+Play no admite dos veces el mismo `versionCode`. Antes de subir, `publish-android.yml` pregunta a Play
+si el de `gradle.properties` ya está ocupado:
+
+- Si está libre, lo sube a beta.
+- Si ya está en Play, **botominas** pone en `gradle.properties` el primer código por encima de todos los
+  de Play, hace el commit `chore: subir versionCode a N` en la misma rama release y lo empuja. Ese push
+  lanza otro run, que es el que sube el bundle. Por eso cada push a la release acaba en una build nueva
+  en beta, y no hace falta tocar el `versionCode` a mano.
+
+Antes de empujar otra vez a la release, trae ese commit (`git pull`). Si no, el push se rechaza:
+las ramas `release/**` no admiten push forzado (ruleset del repo).
+
+### Despliegue gradual
+
+Por defecto la promoción llega al 100 % de los usuarios. Para un despliegue gradual, crear la variable
+de repo `PLAY_ROLLOUT_FRACTION` (Settings → Secrets and variables → Actions → Variables) con la fracción,
+mayor que 0 y como mucho 1 (por ejemplo `0.2`). Con un valor fuera de ese rango la promoción falla antes
+de llamar a Play. Para ampliar después un despliegue gradual, se hace en Play Console.
+
+### Si algo falla
+
+- Falta un secreto: el run termina en rojo con el nombre del secreto y no publica nada.
+- La promoción no encuentra el `versionCode` en beta: falla sin tocar producción ni crear la GitHub
+  Release. La PR de sync `main → develop` se abre igualmente. Se puede promocionar a mano desde Play
+  Console y crear la release desde GitHub.
 
 ## Una sola vez
 
@@ -16,7 +52,10 @@
 3. Crear una cuenta de servicio con permiso de publicación en la app (Play Console → Usuarios y
    permisos, con la cuenta de servicio de un proyecto de Google Cloud).
 4. Crear los secrets del repo (ver [Secrets de firma](#secrets-de-firma)).
-5. Activar GitHub Pages para la política de privacidad (ver [Política de privacidad](#política-de-privacidad)).
+5. Crear la **prueba abierta** en Play Console (Probar y publicar → Pruebas → Prueba abierta): países,
+   y aceptar la revisión de la pista. Es la pista `beta` de la API, a la que sube `publish-android.yml`;
+   sin ella la subida falla.
+6. Activar GitHub Pages para la política de privacidad (ver [Política de privacidad](#política-de-privacidad)).
 
 Para firmar en local, `androidApp/keystore.properties` (ignorado por git) con `storeFile`,
 `storePassword`, `keyAlias` y `keyPassword`.
@@ -34,13 +73,21 @@ GitHub → repo → Settings → Secrets and variables → Actions → New repos
 5. `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: el fichero JSON de la clave de la cuenta de servicio, pegado
    entero. Se crea en Google Cloud → IAM → Cuentas de servicio → Claves → Añadir clave → JSON.
 
-Sin `KEYSTORE_BASE64`, `publish-android.yml` termina con un aviso y no genera el bundle. Sin
-`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, genera el bundle y lo deja como artefacto de la ejecución.
+6. `BOTOMINAS_TOKEN`: el token de botominas, que ya usan otros workflows. `publish-android.yml` lo usa
+   para empujar el commit del `versionCode`.
+
+Sin `KEYSTORE_BASE64` o sin `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `publish-android.yml` y la promoción
+terminan en error y no publican nada. Sin `BOTOMINAS_TOKEN` solo falla el caso en que hay que subir el
+`versionCode`.
 
 ## Cada release
 
-Subir `app.versionCode` (y `app.versionName`) en `gradle.properties`, actualizar
-`distribution/whatsnew/whatsnew-es-ES` y `CHANGELOG.md`, y abrir la rama `release/x.y.z`.
+1. Abrir la rama `release/x.y.z` desde `develop`, subir `app.versionName` en `gradle.properties` y
+   actualizar `distribution/whatsnew/whatsnew-es-ES` y `CHANGELOG.md`. El `app.versionCode` no hace falta
+   tocarlo: si está ocupado en Play, botominas lo sube.
+2. Empujar la rama. `create-release-pr.yml` abre la PR a `main` y `publish-android.yml` sube la build a
+   beta. Cada push posterior sube una build nueva.
+3. Probar la build de beta. Cuando esté bien, fusionar la PR: la build pasa a producción.
 
 ## Ficha de Play
 

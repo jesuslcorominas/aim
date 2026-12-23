@@ -124,10 +124,12 @@ La versión de la app está en `gradle.properties` (`app.versionName`, `app.vers
   issue.
 - `create-release-pr.yml` (push a `release/**`): abre la PR de la release contra `main`.
 - `release.yml` (PRs a `main`): `Tests & Lint`.
-- `publish-android.yml` (merge en `main`): bundle firmado y subida a la pista interna de Google Play
-  ([publicación](docs/publicacion-android.md)).
-- `post-release.yml` (merge en `main`): crea la release de GitHub si la PR viene de `release/*` y
-  siempre abre la PR que sincroniza `main` con `develop`.
+- `publish-android.yml` (push a `release/**`): bundle firmado y subida a la pista beta (prueba
+  abierta) de Google Play. Si el `versionCode` ya está en Play, botominas lo sube en la rama release
+  y el run siguiente es el que sube ([publicación](docs/publicacion-android.md)).
+- `post-release.yml` (merge en `main`): si la PR viene de `release/*`, promociona a producción el
+  `versionCode` que ya está en beta, sin recompilar, y crea la release de GitHub solo si la
+  promoción sale bien. Siempre abre la PR que sincroniza `main` con `develop`.
 - `pages.yml` (push a `main` que toque `site/**`): publica `site/` en GitHub Pages, donde está la
   política de privacidad.
 - `branch-cleanup.yml`: borra la rama de una PR fusionada.
