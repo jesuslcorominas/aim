@@ -27,6 +27,7 @@ import java.io.IOException
 /**
  * The system camera app takes the photo (no camera permission needed) into a cache file shared through
  * the FileProvider `<package>.scanfiles` that androidApp declares; ML Kit reads it with its bundled model.
+ * The read text goes with the photo, for the screen to keep a copy of it.
  */
 @Composable
 actual fun rememberTicketScanner(onEvent: (ScanEvent) -> Unit): TicketScanner {
@@ -65,7 +66,8 @@ actual fun rememberTicketScanner(onEvent: (ScanEvent) -> Unit): TicketScanner {
     }
 }
 
-private fun newPhotoUri(context: Context): Uri {
+/** A new file for the camera app in the scans cache, deleting the previous ones. */
+internal fun newPhotoUri(context: Context): Uri {
     val dir = File(context.cacheDir, "scans").apply { mkdirs() }
     dir.listFiles()?.forEach { it.delete() }
     val file = File(dir, "ticket-${System.currentTimeMillis()}.jpg")
@@ -101,6 +103,6 @@ private fun readText(
                         )
                     }
                 }
-            onEvent(ScanEvent.Text(TextLines.merge(boxes)))
+            onEvent(ScanEvent.Text(TextLines.merge(boxes), uri.toString()))
         }.addOnFailureListener { onEvent(ScanEvent.Failed) }
 }
