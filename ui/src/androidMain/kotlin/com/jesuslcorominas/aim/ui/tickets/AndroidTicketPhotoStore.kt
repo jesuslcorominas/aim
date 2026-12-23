@@ -23,8 +23,11 @@ class AndroidTicketPhotoStore(
 ) : TicketPhotoStore {
     private val context = context.applicationContext
 
-    /** The file of the photo [name]; sharing it (#40) needs a FileProvider path for [DIRECTORY]. */
-    fun fileFor(name: String): File = ticketPhotoFile(context, name)
+    /**
+     * The file of the photo [name], or null if [name] is not one this store gives (it comes from the stored
+     * state). Sharing it (#40) needs a FileProvider path for [DIRECTORY].
+     */
+    fun fileFor(name: String): File? = ticketPhotoFile(context, name)
 
     override suspend fun import(source: String): String? =
         withContext(Dispatchers.IO) {
@@ -32,7 +35,7 @@ class AndroidTicketPhotoStore(
                 val uri = Uri.parse(source)
                 val bitmap = decode(uri) ?: return@withContext null
                 val name = "${UUID.randomUUID()}.jpg"
-                val target = fileFor(name)
+                val target = fileFor(name) ?: return@withContext null
                 target.parentFile?.mkdirs()
                 // Written aside and renamed, so a half written photo is never taken for a kept one.
                 val partial = File(target.parentFile, "$name$PARTIAL")
@@ -51,7 +54,7 @@ class AndroidTicketPhotoStore(
             }
         }
 
-    override fun exists(name: String): Boolean = fileFor(name).isFile
+    override fun exists(name: String): Boolean = fileFor(name)?.isFile == true
 
     override suspend fun retainOnly(names: Set<String>) {
         withContext(Dispatchers.IO) {
@@ -110,10 +113,16 @@ class AndroidTicketPhotoStore(
     }
 }
 
+// Only the names import gives: nothing in the stored state can point outside the photos directory.
+private val PHOTO_NAME = Regex("^[0-9a-f-]{36}\\.jpg$")
+
 internal fun ticketPhotoFile(
     context: Context,
     name: String,
-): File = File(File(context.filesDir, AndroidTicketPhotoStore.DIRECTORY), name)
+): File? =
+    name
+        .takeIf { PHOTO_NAME.matches(it) }
+        ?.let { File(File(context.filesDir, AndroidTicketPhotoStore.DIRECTORY), it) }
 
 /** The largest power of two that still leaves the [longer] side at [target] px or more. */
 internal fun sampleSizeFor(

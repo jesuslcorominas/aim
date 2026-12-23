@@ -92,7 +92,8 @@ retención del 20 % por encima de 40.000 € por décimo).
   en su lado largo, derechas y en JPEG sin metadatos; en iOS, `NoTicketPhotoStore` no guarda ninguna.
   `TicketsViewModel` las limpia al arrancar y tras cada cambio (`retainOnly`): borra las que no usa
   ningún número de la lista ni la revisión de escaneo abierta, así que una foto con varios números se
-  borra con el último y las del sorteo anterior al empezar el nuevo. Importar, guardar y limpiar van de
+  borra con el último y las del sorteo anterior al abrir la app en el nuevo (el trabajo en segundo
+  plano solo quita las referencias). Importar, guardar y limpiar van de
   uno en uno (un `Mutex`). `TicketPhoto` (`expect`) pinta una foto leída al tamaño que ocupa y
   `rememberPhotoPicker` (`expect`) hace o elige una sin leer su texto. Las fotos no entran en la copia
   de seguridad de Android (`androidApp/src/main/res/xml/`).

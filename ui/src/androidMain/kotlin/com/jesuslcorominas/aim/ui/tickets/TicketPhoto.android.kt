@@ -28,8 +28,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
-// A few decoded thumbnails, so scrolling the list back does not read them again.
-private val decoded = LruCache<String, ImageBitmap>(24)
+private const val CACHE_BYTES = 16 * 1024 * 1024
+private const val BYTES_PER_PIXEL = 4
+
+// The decoded photos, up to a size in bytes, so scrolling the list back does not read them again.
+private val decoded =
+    object : LruCache<String, ImageBitmap>(CACHE_BYTES) {
+        override fun sizeOf(
+            key: String,
+            value: ImageBitmap,
+        ) = value.width * value.height * BYTES_PER_PIXEL
+    }
 
 @Composable
 actual fun TicketPhoto(
@@ -60,8 +69,7 @@ private fun decodeAtSize(
     photo: String,
     side: Int,
 ): ImageBitmap? {
-    val file = ticketPhotoFile(context, photo)
-    if (!file.isFile) return null
+    val file = ticketPhotoFile(context, photo)?.takeIf { it.isFile } ?: return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
     val longer = max(bounds.outWidth, bounds.outHeight)
