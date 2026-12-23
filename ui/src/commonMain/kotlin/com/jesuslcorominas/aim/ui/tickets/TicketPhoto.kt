@@ -21,6 +21,9 @@ interface PhotoPicker {
     /** False where there is no camera: the gallery is offered instead. */
     val canTakePhoto: Boolean
 
+    /** False where photos are not kept. */
+    val canPickImage: Boolean
+
     fun takePhoto()
 
     fun pickImage()

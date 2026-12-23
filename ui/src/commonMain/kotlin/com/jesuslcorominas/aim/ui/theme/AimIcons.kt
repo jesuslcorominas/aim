@@ -22,19 +22,27 @@ object AimIcons {
     val History = icon("M3 12a9 9 0 1 0 2.64-6.36M3 3v6h6M12 7v5l3 2")
     val Back = icon("M19 12H5M12 19l-7-7 7-7")
     val ChevronUp = icon("M6 15l6-6 6 6")
+    val Close = icon("M18 6L6 18M6 6l12 12")
+
+    /** Turn a ticket over: two arrows going round. */
+    val Flip = icon("M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3")
+    val More = icon("M12 5.5v.01M12 12v.01M12 18.5v.01", strokeWidth = 3f)
     val Image =
         icon(
             "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM21 15l-5-5L5 21M9 7.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3Z",
         )
 
-    private fun icon(path: String): ImageVector =
+    private fun icon(
+        path: String,
+        strokeWidth: Float = 2f,
+    ): ImageVector =
         ImageVector
             .Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(
                 pathData = PathParser().parsePathString(path).toNodes(),
                 fill = null,
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
+                strokeLineWidth = strokeWidth,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ).build()

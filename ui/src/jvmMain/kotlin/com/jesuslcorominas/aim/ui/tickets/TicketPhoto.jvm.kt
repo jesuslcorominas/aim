@@ -25,6 +25,7 @@ actual fun rememberPhotoPicker(
     remember {
         object : PhotoPicker {
             override val canTakePhoto = false
+            override val canPickImage = false
 
             override fun takePhoto() = onCancelled()
 

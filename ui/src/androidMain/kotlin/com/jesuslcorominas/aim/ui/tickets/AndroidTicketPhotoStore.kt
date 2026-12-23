@@ -62,7 +62,8 @@ class AndroidTicketPhotoStore(
     private fun decode(uri: Uri): Bitmap? {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        // Reading only the bounds gives back no bitmap: the size goes in the options.
+        (resolver.openInputStream(uri) ?: return null).use { BitmapFactory.decodeStream(it, null, bounds) }
         val longer = max(bounds.outWidth, bounds.outHeight)
         if (longer <= 0) return null
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSizeFor(longer, MAX_SIDE) }

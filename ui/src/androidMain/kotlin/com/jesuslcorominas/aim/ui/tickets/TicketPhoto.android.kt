@@ -95,6 +95,7 @@ actual fun rememberPhotoPicker(
     return remember(context) {
         object : PhotoPicker {
             override val canTakePhoto = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+            override val canPickImage = true
 
             override fun takePhoto() {
                 val uri = newPhotoUri(context)

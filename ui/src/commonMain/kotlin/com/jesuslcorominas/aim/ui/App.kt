@@ -17,9 +17,13 @@ import com.jesuslcorominas.aim.ui.theme.AimTheme
 import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.DeleteTicketDialog
 import com.jesuslcorominas.aim.ui.tickets.HistoryScreen
+import com.jesuslcorominas.aim.ui.tickets.PhotoViewer
+import com.jesuslcorominas.aim.ui.tickets.RemovePhotoDialog
+import com.jesuslcorominas.aim.ui.tickets.TicketBackActions
 import com.jesuslcorominas.aim.ui.tickets.TicketFormSheet
 import com.jesuslcorominas.aim.ui.tickets.TicketsScreen
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
+import com.jesuslcorominas.aim.ui.tickets.rememberPhotoPicker
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Root of the app, shared by Android and iOS. Koin must be started before. */
@@ -31,11 +35,32 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         onPauseOrDispose { viewModel.onPause() }
     }
     val scanner = rememberTicketScanner(viewModel::onScanEvent)
+    val picker = rememberPhotoPicker(viewModel::onPhotoPicked, viewModel::onPhotoPickCancelled)
+    val back =
+        TicketBackActions(
+            canTakePhoto = picker.canTakePhoto,
+            canPickImage = picker.canPickImage,
+            onPhotoClick = viewModel::onPhotoClick,
+            onTakePhoto = {
+                viewModel.onPhotoTargetChosen(it)
+                picker.takePhoto()
+            },
+            onPickImage = {
+                viewModel.onPhotoTargetChosen(it)
+                picker.pickImage()
+            },
+            onRemovePhoto = viewModel::onRemovePhotoClick,
+            onNotes = viewModel::onNotesClick,
+        )
     var choosingSource by remember { mutableStateOf(false) }
     var showingHistory by rememberSaveable { mutableStateOf(false) }
     AimTheme {
         if (showingHistory && state.history.isNotEmpty()) {
             HistoryScreen(state.history, onBack = { showingHistory = false })
+            return@AimTheme
+        }
+        state.viewingPhoto?.let {
+            PhotoViewer(it, viewModel::onPhotoViewerClose)
             return@AimTheme
         }
         TicketsScreen(
@@ -58,6 +83,8 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             onDelete = viewModel::onDeleteClick,
             onSortChange = viewModel::onSortChange,
             onHistory = { showingHistory = true },
+            onFlip = viewModel::onFlip,
+            back = back,
         )
         state.form?.let { form ->
             TicketFormSheet(
@@ -70,6 +97,9 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         }
         state.pendingDelete?.let { number ->
             DeleteTicketDialog(number, viewModel::onDeleteConfirm, viewModel::onDeleteDismiss)
+        }
+        state.pendingPhotoRemoval?.let { number ->
+            RemovePhotoDialog(number, viewModel::onRemovePhotoConfirm, viewModel::onRemovePhotoDismiss)
         }
         if (choosingSource) {
             AddSourceSheet(
