@@ -43,6 +43,13 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    defecto ordena por premio y la elección se guarda en el móvil. Tarjeta por número: número, lo jugado, chip de premio
    ("¡Premio! 1.250 €", "Reintegro · 5 €", "Sin premio por ahora", "Pendiente de comprobar") y botones
    de editar y eliminar. Botón flotante "AÑADIR" y aviso de app no oficial al final de la lista.
+   **Cara trasera**: un toque en la tarjeta la gira sobre su eje vertical (400 ms) y otro la devuelve;
+   solo hay una girada a la vez. Detrás, en la misma caja: a la izquierda la foto en miniatura (72 dp,
+   radio 6 dp) o el hueco «Sin imagen» (`panel`) con el icono de cámara, que la abre; en el centro las
+   notas (13 sp, `blue-dark`, hasta 3 líneas) o «Añade una nota», que abren la hoja de edición; a la
+   derecha el menú de la foto (⋮: «Hacer otra foto», «Elegir de la galería», «Quitar foto» en
+   `danger`, con confirmación) y el botón de volver. **Foto a pantalla completa**: fondo negro, la foto
+   ajustada sin zoom y una cruz para cerrar; también se cierra con atrás.
 2. **Añadir**: el botón «AÑADIR» (y «AÑADIR MI PRIMER NÚMERO» en el estado vacío) abre la hoja
    «Añadir número» con tres opciones: «HACER FOTO DEL BOLETO», «ELEGIR FOTO DE LA GALERÍA» y
    «ESCRIBIRLO A MANO». La foto está donde se busca para añadir, no escondida en la cabecera.
@@ -54,7 +61,9 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    ya existe se suma lo jugado, y mientras se escribe un aviso lo dice sin bloquear: panel naranja
    suave (`warning-panel`) con borde `orange` y texto `#2B1600`, para que no se lea como una ayuda
    más. «Ya tienes el 44476 con 5 €: se sumarán 20 € y quedará en 25 €.» Al editar, si el nuevo
-   número ya es de otro de la lista, el aviso lo dice antes de guardar.
+   número ya es de otro de la lista, el aviso lo dice antes de guardar. Debajo, «Notas» (texto libre de
+   hasta 500 caracteres, de 2 a 5 líneas, con el contador «N/500»). Si no cabe sobre el teclado, la hoja
+   se desplaza.
 3. **Eliminar**: diálogo de confirmación.
 4. **Vacío**: invitación a añadir el primer número.
 5. **Escanear**: desde la hoja «Añadir número». Aviso «Leyendo el boleto…» y hoja «Revisa el boleto ·

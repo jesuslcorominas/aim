@@ -17,19 +17,23 @@ genera `ui`.
 
 Kotlin puro, solo `commonMain`.
 
-- `model/`: `Ticket` (número, importe y premio por décimo en céntimos), `AppState`, `PastDraw` (un sorteo
+- `model/`: `Ticket` (número, importe y premio por décimo en céntimos, nombre del fichero de su foto y
+  notas), `AppState`, `PastDraw` (un sorteo
   archivado), `DrawStatus`,
   `DrawResults`, `PrizeCalculator` y `PrizeNotification` (lo que hay que notificar: número, lo
   jugado y el premio).
 - `repository/`: interfaces que implementan otras capas: `TicketRepository` (estado persistente),
   `LotteryRepository` (resultados) y `PrizeNotifier` (notificación local).
-- `usecase/`: `AddTicketUseCase` (si el número ya existe suma el importe), `EditTicketUseCase`,
-  `DeleteTicketUseCase` y `CheckTicketsUseCase`. Los tres primeros devuelven un `TicketError`
-  (número o importe no válido, número repetido al editar, número que ya no existe) o `null` si todo
+- `usecase/`: `AddTicketUseCase` (si el número ya existe suma el importe y conserva sus notas, y su
+  foto si la tiene), `EditTicketUseCase`, `DeleteTicketUseCase`, `SetTicketPhotoUseCase` (pone o quita
+  la foto) y `CheckTicketsUseCase`. Los cuatro primeros devuelven un `TicketError`
+  (número o importe no válido, número repetido al editar, número que ya no existe, notas de más de
+  500 caracteres) o `null` si todo
   fue bien, en lugar de lanzar excepciones. `DrawCalendar` tiene las horas del sorteo: inicio el 22
   de diciembre a las 9:00 de Madrid, fin de las comprobaciones automáticas a las 14:30 y el intervalo
   de 5 minutos; hasta el 23 de marzo, el sorteo que cuenta es el del año anterior. `DrawCycle.kt` tiene dos
-  funciones puras sobre `AppState`: `forDrawAt` (el estado con el sorteo anterior ya archivado) e
+  funciones puras sobre `AppState`: `forDrawAt` (el estado con el sorteo anterior ya archivado; los
+  números siguen con sus notas y sin foto, y el histórico no guarda ni notas ni fotos) e
   `isWatchDue` (si toca seguir el sorteo).
 - `util/`: `Money` (formato y lectura de importes; como mucho 20.000 € por número, también al
   sumar) y `TicketNumber` (validar y normalizar un número de 5 cifras).
@@ -81,6 +85,17 @@ retención del 20 % por encima de 40.000 € por décimo).
   guardada en el móvil) y `TicketSort`/`TicketSortStore` (los órdenes de la lista y el elegido,
   también guardado en el móvil). `TicketsUiMapper` ordena los `Ticket` antes de mapearlos.
   `HistoryScreen`: los sorteos anteriores, en solo lectura; `App` decide cuál de las dos pantallas se ve.
+  `TicketBack` gira la tarjeta de un número (`FlippableTicket`) para enseñar su foto y sus notas, y
+  `PhotoViewer` abre la foto a pantalla completa.
+- Fotos de los números: `Ticket` solo guarda el nombre del fichero. `TicketPhotoStore` (interfaz)
+  guarda las copias: `AndroidTicketPhotoStore` las deja en `files/ticket-photos/`, reducidas a 1600 px
+  en su lado largo, derechas y en JPEG sin metadatos; en iOS, `NoTicketPhotoStore` no guarda ninguna.
+  `TicketsViewModel` las limpia al arrancar y tras cada cambio (`retainOnly`): borra las que no usa
+  ningún número de la lista ni la revisión de escaneo abierta, así que una foto con varios números se
+  borra con el último y las del sorteo anterior al empezar el nuevo. Importar, guardar y limpiar van de
+  uno en uno (un `Mutex`). `TicketPhoto` (`expect`) pinta una foto leída al tamaño que ocupa y
+  `rememberPhotoPicker` (`expect`) hace o elige una sin leer su texto. Las fotos no entran en la copia
+  de seguridad de Android (`androidApp/src/main/res/xml/`).
 - `PlatformBackHandler` (`expect`): el botón o gesto de volver en Android; en iOS no hace nada, se
   vuelve con la flecha de la cabecera.
 - `scan/`: `rememberTicketScanner` (`expect`: ML Kit en Android, Vision en iOS, nada en la JVM),
@@ -88,7 +103,7 @@ retención del 20 % por encima de 40.000 € por décimo).
   (`ScanSheets.kt`).
 - `theme/`: colores, tipografía e iconos (`AimTheme`, `AimIcons`); los tokens están en
   [diseno/DESIGN.md](diseno/DESIGN.md).
-- `di/`: módulo Koin común; cada plataforma aporta `Settings` y `PrizeNotifier`.
+- `di/`: módulo Koin común; cada plataforma aporta `Settings`, `PrizeNotifier` y `TicketPhotoStore`.
 - `NotificationText`: textos de las notificaciones. `App`: raíz de Compose.
 - `androidMain`: `AndroidNotifier` (canal de notificaciones de premios) y el módulo Koin de Android.
 - `iosMain`: `IosNotifier`, `AimIos` (arranque y tarea de segundo plano, llamado desde Swift) y
