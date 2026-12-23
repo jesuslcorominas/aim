@@ -9,6 +9,7 @@ import com.jesuslcorominas.aim.core.usecase.DrawCalendar
 import com.jesuslcorominas.aim.core.usecase.TicketError
 import com.jesuslcorominas.aim.core.usecase.forDrawAt
 import com.jesuslcorominas.aim.core.util.Money
+import com.jesuslcorominas.aim.core.util.TicketNotes
 
 /** Turns the domain state into the texts of the screen (Spanish only for now). */
 object TicketsUiMapper {
@@ -123,6 +124,7 @@ object TicketsUiMapper {
             TicketError.INVALID_AMOUNT -> "Introduce una cantidad entre 0,01 y 20.000 €"
             TicketError.DUPLICATED_NUMBER -> "Ese número ya está en la lista"
             TicketError.NOT_FOUND -> "Ese número ya no está en la lista"
+            TicketError.NOTES_TOO_LONG -> "Las notas no pueden pasar de ${TicketNotes.MAX_LENGTH} caracteres"
         }
 
     /** Amount of a ticket as the form shows it ("20", "2,50"). */

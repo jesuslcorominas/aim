@@ -55,8 +55,11 @@ internal class SettingsTicketRepository(
         val amountCents: Long,
         val prizePerDecimoCents: Long? = null,
         val notifiedPrizeCents: Long? = null,
+        // Missing in what was stored before photos and notes.
+        val photo: String? = null,
+        val notes: String = "",
     ) {
-        fun toTicket() = Ticket(number, amountCents, prizePerDecimoCents, notifiedPrizeCents)
+        fun toTicket() = Ticket(number, amountCents, prizePerDecimoCents, notifiedPrizeCents, photo, notes)
 
         companion object {
             fun from(ticket: Ticket) =
@@ -65,6 +68,8 @@ internal class SettingsTicketRepository(
                     ticket.amountCents,
                     ticket.prizePerDecimoCents,
                     ticket.notifiedPrizeCents,
+                    ticket.photo,
+                    ticket.notes,
                 )
         }
     }

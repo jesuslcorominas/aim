@@ -41,6 +41,21 @@ class DrawCycleTest {
     }
 
     @Test
+    fun aNewDrawKeepsTheNotesForgetsThePhotosAndArchivesNeither() {
+        val withPhotoAndNotes =
+            after2026.copy(
+                tickets =
+                    listOf(
+                        Ticket("90000", 2_000, 2_000, 2_000, photo = "a.jpg", notes = "A medias con Ana"),
+                        Ticket("00500", 500, 0, photo = "a.jpg"),
+                    ),
+            )
+        val in2027 = withPhotoAndNotes.forDrawAt(millis("2027-12-22T08:00:00Z"))
+        assertEquals(listOf(Ticket("90000", 2_000, notes = "A medias con Ana"), Ticket("00500", 500)), in2027.tickets)
+        assertEquals(listOf(archived2026), in2027.history)
+    }
+
+    @Test
     fun theStateLastsUntilThe23rdOfMarch() {
         listOf("2026-12-22T13:00:01Z", "2026-12-31T23:59:59Z", "2027-01-01T00:00:00Z", "2027-03-23T22:59:59Z")
             .forEach { assertSame(after2026, after2026.forDrawAt(millis(it)), it) }
