@@ -53,17 +53,41 @@ premio nuevo. Para eso la app tiene que poder ejecutarse en segundo plano:
   si hay números y la lista aún no es oficial:
   - al abrir la app con el sorteo en marcha, antes de las 14:30;
   - a las 9:00 del 22 con una alarma exacta, si el usuario permite «Alarmas y recordatorios»
-    (en Android 14 o superior viene denegado por defecto);
-  - a las 9:00 del 22 con un trabajo de WorkManager (`DrawStartWorker`), que se programa siempre como
-    respaldo de la alarma (por si no hay permiso o se pierde con un reinicio). Si Android no deja
-    arrancar el servicio desde segundo plano, en su lugar sale el aviso «¡Empieza el sorteo!» y, al
-    tocarlo, se abre la app y arranca el servicio.
+    (en Android 14 o superior viene denegado por defecto).
 
-  Sin la alarma exacta, el arranque de las 9:00 depende solo de `DrawStartWorker`, que Android puede
-  retrasar. Pasó el 22/12/2026 en un Pixel 10 Pro con Android 17 y sin ese permiso: el trabajo no corrió
-  hasta las 9:18, al abrir la app, y entonces arrancó el servicio; el aviso no llegó a salir. La causa no
-  está confirmada: la hipótesis es que el ahorro de batería retuvo los trabajos de la app
-  ([#36](https://github.com/jesuslcorominas/aim/issues/36)).
+  Sin ese permiso, a las 9:00 llega una alarma inexacta permitida en reposo (`setAndAllowWhileIdle`).
+  Android no deja arrancar el servicio desde ella, así que en su lugar sale el aviso «¡Empieza el
+  sorteo!» y, al tocarlo, se abre la app y arranca el servicio. Además se programa siempre un trabajo de
+  WorkManager (`DrawStartWorker`) como respaldo. El aviso sale una sola vez por sorteo, aunque lo pidan
+  la alarma y el trabajo, y desaparece en cuanto arranca el servicio.
+
+  **Por qué la alarma inexacta** ([#36](https://github.com/jesuslcorominas/aim/issues/36)). El
+  22/12/2026, en un Pixel 10 Pro con Android 17, sin el permiso, con ahorro de batería y en reposo, el
+  arranque dependía solo de `DrawStartWorker`, que no corrió hasta las 9:18, al abrir la app. En un
+  emulador con API 36 se comprobó que el trabajo se retiene sin límite en cada condición por separado:
+  el reposo no deja cumplir ni su retraso, y el ahorro de batería (`force_all_apps_standby`) retiene los
+  trabajos de las apps en segundo plano aunque el móvil no esté en reposo. `CheckWorker` también queda
+  retenido; desde las 9:00 el seguimiento lo hace el servicio o la app abierta.
+
+  Una alarma inexacta tiene una ventana de 0,75 veces la antelación con la que se programa (como mucho
+  1 hora) y, con el móvil dormido, Android la entrega al final de la ventana. La app la programa para
+  que la ventana termine a las 9:00 y, si llega antes (con el móvil despierto), la vuelve a programar
+  más cerca. Margen: el aviso sale como mucho 5 minutos después de las 9:00. Medido en el emulador, sin
+  el permiso, el aviso salió una sola vez: a las 9:00:00 en reposo y en reposo con ahorro, y a las
+  9:00:59 solo con ahorro. Con el permiso, en reposo y con ahorro, el servicio arrancó a las 9:00:00
+  sin aviso.
+
+  Tras reiniciar el móvil la alarma se vuelve a programar sin abrir la app: WorkManager arranca la app
+  al encender para reprogramar sus trabajos, y la app rearma la alarma (comprobado en el emulador).
+
+  Límites, sin comprobar en un móvil real: lo medido es de API 36 y se asume que Android 17 trata igual
+  las alarmas inexactas. Si Android tiene la app en sus categorías de uso «rara» o «restringida» y el
+  móvil está despierto antes de las 9:00, alguna reprogramación puede retrasarse.
+
+  Para que no pille al usuario por sorpresa, al abrir la app antes del sorteo, con números guardados,
+  sale un diálogo si las notificaciones están desactivadas o falta «Alarmas y recordatorios»: explica
+  qué no podrá hacer a las 9:00 y lleva a la pantalla del permiso. «Ahora no» lo calla hasta el sorteo
+  siguiente.
 
   Android 15 limita los servicios `dataSync` a 6 horas al día (`onTimeout`); la ventana de 9:00 a
   14:30 cabe en ese límite.
@@ -73,7 +97,7 @@ premio nuevo. Para eso la app tiene que poder ejecutarse en segundo plano:
   pierde (reinicio, cierre forzado), se vuelve a encolar la próxima vez que arranca la app. Antes del
   sorteo, con números guardados, la cadena duerme hasta las 9:00 del 22; sin números sigue cada 5
   minutos sin hacer peticiones. A partir de las 14:30 la cadena no se reprograma y el periódico sigue
-  despertando pero no hace peticiones. Doze puede retrasar ambos con el móvil en reposo.
+  despertando pero no hace peticiones. El reposo (Doze) y el ahorro de batería pueden retener ambos.
 - **iOS**: no permite servicios en segundo plano. A las 9:00 del 22, si hay números, una
   notificación local («¡Empieza el sorteo!») pide abrir la app, que con la pantalla abierta comprueba cada 5 minutos.
   Además, Background App Refresh (`BGAppRefreshTask`) pide la primera ejecución a las 9:00 del 22
