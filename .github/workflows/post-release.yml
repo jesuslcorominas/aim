@@ -20,6 +20,10 @@ jobs:
   # branch. This assigns that same code to production: nothing is built or uploaded. Full
   # rollout by default; the repo variable PLAY_ROLLOUT_FRACTION (in (0, 1]) makes it staged.
   # It fails, and publishes nothing, if the code is not in beta or a secret is missing.
+  #
+  # It also fails if the last commit of the release has no Publish Android run that uploaded
+  # its bundle: merged before that run ended (or before the bump), beta would still hold the
+  # build of an older commit under the same versionCode.
   # ─────────────────────────────────────────────────────────────
   promote:
     name: Promote to production
@@ -30,7 +34,27 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
     steps:
+      - name: Check the merged commit is the one in beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          RUN_ID=$(gh api "repos/$GH_REPO/actions/workflows/publish-android.yml/runs?head_sha=$HEAD_SHA&status=success" \
+            --jq '.workflow_runs[0].id // empty')
+          UPLOADED=0
+          if [ -n "$RUN_ID" ]; then
+            UPLOADED=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
+              --jq '[.jobs[] | select((.name | startswith("Android — signed bundle")) and .conclusion == "success")] | length')
+          fi
+          if [ "$UPLOADED" -lt 1 ]; then
+            echo "::error::El último commit de la release (${HEAD_SHA:0:7}) no tiene un run de Publish Android que haya subido su bundle a beta. No se promociona nada: promociona desde Play Console cuando esa build esté en beta."
+            exit 1
+          fi
+          echo "El bundle de ${HEAD_SHA:0:7} se subió a beta en el run $RUN_ID."
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Promote versionCode from beta to production

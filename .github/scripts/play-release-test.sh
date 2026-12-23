@@ -172,6 +172,10 @@ run "next-code: free code" 0 6 "!:commit" -- \
   FAKE_BUNDLES="$BUNDLES" bash "$SCRIPT" next-code 6
 run "next-code: API error fails the run" 1 - -- \
   FAKE_FAIL="/bundles" bash "$SCRIPT" next-code 6
+run "next-code: a failed DELETE does not fail the run" 0 6 "^DELETE " -- \
+  FAKE_BUNDLES="$BUNDLES" FAKE_FAIL="DELETE" bash "$SCRIPT" next-code 4
+run "promote: not in beta and failed DELETE still says why" 1 - "!:commit" -- \
+  FAKE_BETA="$BETA5" FAKE_FAIL="DELETE" bash "$SCRIPT" promote 6
 run "track-has: code in beta" 0 true "^GET .*/tracks/beta" "^DELETE " -- \
   FAKE_BETA="$BETA5" bash "$SCRIPT" track-has beta 5
 

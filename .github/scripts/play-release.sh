@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Talks to the Google Play Android Publisher API (v3) for the release flow:
-#   publish-android.yml  asks `bundle-exists` before uploading a bundle to the beta track
+#   publish-android.yml  asks `next-code` before uploading a bundle to the beta track
 #   post-release.yml     runs `promote` when a release/** PR is merged into main
 #
 # Usage:
@@ -19,8 +19,8 @@
 #                                     distribution/whatsnew/whatsnew-es-ES
 #   PLAY_API_URL, PLAY_TOKEN_URL      optional, only to point the table test at a fake server
 #
-# The token is a JWT-bearer grant signed with openssl, as in teamflowmanager: the service
-# account cannot be impersonated through IAM. Every edit that is only read is deleted; promote
+# The token is a JWT-bearer grant signed with openssl: the service account cannot be
+# impersonated through IAM. Every edit that is only read is deleted; promote
 # commits its edit only after checking that the code is in beta, and validates the fraction
 # before calling Play at all.
 #
@@ -150,8 +150,10 @@ open_edit() {
   echo "$id"
 }
 
+# Best effort: an edit that is never committed expires on its own. The subshell keeps the
+# exit of die inside api from ending the script.
 discard_edit() {
-  api DELETE "edits/$1" > /dev/null || true
+  (api DELETE "edits/$1") > /dev/null 2>&1 || true
 }
 
 require_code() {
