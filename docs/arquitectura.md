@@ -18,11 +18,12 @@ genera `ui`.
 Kotlin puro, solo `commonMain`.
 
 - `model/`: `Ticket` (número, importe y premio por décimo en céntimos), `AppState`, `PastDraw` (un sorteo
-  archivado), `DrawStatus`,
+  archivado), `MainPrizes` (los 13 números de los premios mayores de un año, `null` los que no han
+  salido, con `MainPrizeCategory` y su importe por décimo), `DrawStatus`,
   `DrawResults`, `PrizeCalculator` y `PrizeNotification` (lo que hay que notificar: número, lo
   jugado y el premio).
 - `repository/`: interfaces que implementan otras capas: `TicketRepository` (estado persistente),
-  `LotteryRepository` (resultados) y `PrizeNotifier` (notificación local).
+  `LotteryRepository` (resultados y premios mayores) y `PrizeNotifier` (notificación local).
 - `usecase/`: `AddTicketUseCase` (si el número ya existe suma el importe), `EditTicketUseCase`,
   `DeleteTicketUseCase` y `CheckTicketsUseCase`. Los tres primeros devuelven un `TicketError`
   (número o importe no válido, número repetido al editar, número que ya no existe) o `null` si todo
@@ -58,6 +59,11 @@ comprobación (`CheckTicketsUseCase`) o añadir, editar o eliminar un número. `
 `DrawWatch` lo aplican también al leer. Ningún caso de uso modifica `history`: los años archivados son
 de solo lectura.
 
+`AppState.mainPrizes` guarda el último resumen de los premios mayores del sorteo. `CheckTicketsUseCase`
+lo pide después de guardar y notificar los resultados, en un `update` aparte, para que un fallo del
+resumen no toque la comprobación; lo fusiona con el guardado sin devolver a pendiente un número
+conocido. `forDrawAt` no lo archiva: al cambiar de ciclo el estado nuevo empieza sin él.
+
 Todos los importes van en céntimos (`Long`). Los premios se publican por décimo de 20 € y son
 proporcionales a lo jugado: `premio = premioPorDécimo × jugado / 20 €`. Son importes brutos (sin la
 retención del 20 % por encima de 40.000 € por décimo).
@@ -65,7 +71,8 @@ retención del 20 % por encima de 40.000 € por décimo).
 ## data
 
 - `remote/`: tres `ResultsSource` en cadena (`SelaeSource`, `MirrorSource`, `ElPaisSource`) detrás
-  de `LotteryRepositoryImpl`; ver [fuentes-de-resultados.md](fuentes-de-resultados.md). El cliente
+  de `LotteryRepositoryImpl`, que pide además el resumen de los premios mayores al `MainPrizesSource`
+  (`MirrorSource`); ver [fuentes-de-resultados.md](fuentes-de-resultados.md). El cliente
   HTTP es Ktor con OkHttp en Android y Darwin en iOS. `SourceLog` deja una línea por consulta en el
   log de Android (`AimSources`) y no hace nada en iOS.
 - `local/SettingsTicketRepository`: el estado completo como un documento JSON en el almacén clave-valor
