@@ -70,7 +70,6 @@ class TicketsViewModel(
                 flippedNumber = ui.flippedNumber,
                 pendingPhotoRemoval = ui.pendingPhotoRemoval,
                 viewingPhoto = ui.viewingPhoto,
-                photoTarget = ui.photoTarget,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
@@ -174,7 +173,7 @@ class TicketsViewModel(
                     form.copy(
                         number = number.filter(Char::isDigit).take(5),
                         amount = amount,
-                        notes = notes.take(TicketNotes.MAX_LENGTH),
+                        notes = TicketNotes.clip(notes),
                         error = null,
                     ),
             )
@@ -280,15 +279,19 @@ class TicketsViewModel(
         local.value = local.value.copy(viewingPhoto = null)
     }
 
-    /** The camera or the gallery is about to choose a photo for [number]. */
-    fun onPhotoTargetChosen(number: String) {
-        local.value = local.value.copy(photoTarget = number)
-    }
-
-    /** The camera or the gallery gave [source] (a platform URI) for the number chosen before. */
-    fun onPhotoPicked(source: String) {
-        val number = local.value.photoTarget ?: return
-        local.value = local.value.copy(photoTarget = null)
+    /**
+     * The camera or the gallery gave [source] (a platform URI) for [number], the one chosen before opening
+     * them. The screen keeps it across the system killing the app meanwhile; if it is lost anyway, the user
+     * is told instead of the photo going nowhere silently.
+     */
+    fun onPhotoPicked(
+        number: String?,
+        source: String,
+    ) {
+        if (number == null) {
+            local.value = local.value.copy(message = TicketsUiMapper.PHOTO_NOT_SAVED)
+            return
+        }
         viewModelScope.launch {
             val saved =
                 photoLock.withLock {
@@ -299,10 +302,6 @@ class TicketsViewModel(
             // The previous photo of the number, or the new one if the number was gone meanwhile.
             cleanUpPhotos()
         }
-    }
-
-    fun onPhotoPickCancelled() {
-        local.value = local.value.copy(photoTarget = null)
     }
 
     fun onRemovePhotoClick(number: String) {

@@ -528,17 +528,18 @@ class TicketsViewModelTest {
     fun aPhotoIsTakenForANumberAndReplacesTheOldOne() =
         runTest(dispatcher) {
             val vm = viewModel(AppState(listOf(Ticket("07834", 2_000, photo = "old.jpg"), Ticket("11111", 2_000))))
-            vm.onPhotoTargetChosen("11111")
-            vm.onPhotoPickCancelled()
-            vm.onPhotoPicked("ignored")
+            // The number for the photo was lost (the app died while the camera was open): it says so.
+            vm.onPhotoPicked(null, "lost")
             advanceUntilIdle()
             assertNull(
                 repo.state.value.tickets[1]
                     .photo,
             )
+            assertEquals(TicketsUiMapper.PHOTO_NOT_SAVED, vm.state.value.message)
+            assertEquals(setOf("old.jpg"), photos.files)
+            vm.onMessageShown()
 
-            vm.onPhotoTargetChosen("07834")
-            vm.onPhotoPicked("uri-3")
+            vm.onPhotoPicked("07834", "uri-3")
             advanceUntilIdle()
             assertEquals(
                 "copy-of-uri-3",
@@ -546,11 +547,9 @@ class TicketsViewModelTest {
                     .photo,
             )
             assertEquals(setOf("copy-of-uri-3"), photos.files)
-            assertNull(vm.state.value.photoTarget)
 
             photos.unreadable = setOf("bad")
-            vm.onPhotoTargetChosen("11111")
-            vm.onPhotoPicked("bad")
+            vm.onPhotoPicked("11111", "bad")
             advanceUntilIdle()
             assertNull(
                 repo.state.value.tickets[1]

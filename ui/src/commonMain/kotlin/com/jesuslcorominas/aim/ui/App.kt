@@ -36,18 +36,28 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         onPauseOrDispose { viewModel.onPause() }
     }
     val scanner = rememberTicketScanner(viewModel::onScanEvent)
-    val picker = rememberPhotoPicker(viewModel::onPhotoPicked, viewModel::onPhotoPickCancelled)
+    // The number the camera or the gallery is choosing a photo for. Saved: Android may kill the app while
+    // the camera is open, and the photo must still go to its number when it comes back.
+    var photoTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker =
+        rememberPhotoPicker(
+            onPicked = { source ->
+                viewModel.onPhotoPicked(photoTarget, source)
+                photoTarget = null
+            },
+            onCancelled = { photoTarget = null },
+        )
     val back =
         TicketBackActions(
             canTakePhoto = picker.canTakePhoto,
             canPickImage = picker.canPickImage,
             onPhotoClick = viewModel::onPhotoClick,
             onTakePhoto = {
-                viewModel.onPhotoTargetChosen(it)
+                photoTarget = it
                 picker.takePhoto()
             },
             onPickImage = {
-                viewModel.onPhotoTargetChosen(it)
+                photoTarget = it
                 picker.pickImage()
             },
             onRemovePhoto = viewModel::onRemovePhotoClick,

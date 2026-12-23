@@ -31,8 +31,6 @@ data class TicketsUiState(
     val pendingPhotoRemoval: String? = null,
     /** The photo shown full screen. */
     val viewingPhoto: String? = null,
-    /** The number the camera or the gallery is choosing a photo for. */
-    val photoTarget: String? = null,
     /** The main prizes of the draw, in their order; null when there is no summary of this draw. */
     val mainPrizes: List<MainPrizeItem>? = null,
 )

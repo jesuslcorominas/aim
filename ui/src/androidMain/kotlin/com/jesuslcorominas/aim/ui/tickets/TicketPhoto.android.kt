@@ -11,9 +11,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,9 +53,11 @@ actual fun TicketPhoto(
         val height = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
         val side = max(width, height)
         val key = "$photo@$side"
-        val bitmap by produceState(decoded.get(key), key) {
-            if (value == null && side > 0) {
-                value =
+        // Keyed by the photo: a new one (taken or picked while the ticket is turned) never shows the old one.
+        var bitmap by remember(key) { mutableStateOf(decoded.get(key)) }
+        LaunchedEffect(key) {
+            if (bitmap == null && side > 0) {
+                bitmap =
                     withContext(Dispatchers.IO) { decodeAtSize(context, photo, side) }?.also { decoded.put(key, it) }
             }
         }

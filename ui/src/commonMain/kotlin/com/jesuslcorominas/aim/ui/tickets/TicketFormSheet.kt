@@ -73,7 +73,7 @@ fun TicketFormSheet(
     ) {
         number = newNumber.filter(Char::isDigit).take(5)
         amount = newAmount
-        notes = newNotes.take(TicketNotes.MAX_LENGTH)
+        notes = TicketNotes.clip(newNotes)
         onChange(number, amount, notes)
     }
     // Opened to type a number: the keyboard comes up on the number straight away.

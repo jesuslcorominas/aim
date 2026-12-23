@@ -199,6 +199,16 @@ class TicketUseCasesTest {
         }
 
     @Test
+    fun clippingTheNotesNeverSplitsAnEmoji() {
+        val max = TicketNotes.MAX_LENGTH
+        assertEquals("Bar 🍀", TicketNotes.clip("Bar 🍀"))
+        // The clover takes two chars: at the limit it does not fit whole, so it goes out whole.
+        assertEquals("a".repeat(max - 1), TicketNotes.clip("a".repeat(max - 1) + "🍀"))
+        assertEquals("a".repeat(max - 2) + "🍀", TicketNotes.clip("a".repeat(max - 2) + "🍀b"))
+        assertEquals("a".repeat(max), TicketNotes.clip("a".repeat(max + 10)))
+    }
+
+    @Test
     fun setsAndRemovesThePhotoOfANumber() =
         runTest {
             val repo =

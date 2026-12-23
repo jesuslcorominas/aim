@@ -163,12 +163,12 @@ private fun PhotoSlot(
                             } else {
                                 actions.onPickImage(item.number)
                             }
-                        }.semantics {
+                        }.clearAndSetSemantics {
                             contentDescription =
                                 "${TicketsUiMapper.NO_PHOTO}. ${TicketsUiMapper.takePhotoDescription(item.number)}"
                         }
                 } else {
-                    Modifier.semantics { contentDescription = TicketsUiMapper.NO_PHOTO }
+                    Modifier.clearAndSetSemantics { contentDescription = TicketsUiMapper.NO_PHOTO }
                 },
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -195,7 +195,8 @@ private fun Notes(
         modifier
             .clip(RoundedCornerShape(4.dp))
             .clickable(role = Role.Button, onClickLabel = "Editar las notas") { actions.onNotes(item.number) }
-            .semantics { contentDescription = TicketsUiMapper.notesDescription(item.notes) },
+            // Read once, as «Notas: …»: the text inside would be read again.
+            .clearAndSetSemantics { contentDescription = TicketsUiMapper.notesDescription(item.notes) },
         contentAlignment = Alignment.CenterStart,
     ) {
         if (item.notes.isBlank()) {
