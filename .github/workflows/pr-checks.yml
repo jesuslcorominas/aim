@@ -242,7 +242,10 @@ jobs:
   # build phase calls `:ui:embedAndSignAppleFrameworkForXcode`, so it also builds the
   # AimUi framework and links it into the app.
   #
-  # It is blocking in ci-gate: a PR that breaks the iOS build cannot be merged.
+  # It is not part of ci-gate: it needs a macOS runner, and when none is free the job waits
+  # and ends cancelled, which blocked PRs that were otherwise green. It still runs and shows
+  # its result on the PR. After the merge, develop-build.yml builds every Kotlin target on
+  # macOS and opens an issue if that fails; the Xcode project is only built here.
   #
   # Signing and TestFlight: add the certificate/profile steps and an
   # `xcodebuild archive` for generic/platform=iOS after "Build iosApp".
@@ -353,7 +356,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   ci-gate:
     name: CI Gate
-    needs: [scope, lint, test-and-coverage, build-apps, ios-build]
+    needs: [scope, lint, test-and-coverage, build-apps]
     if: always()
     runs-on: ubuntu-latest
 
@@ -379,9 +382,7 @@ jobs:
       - name: Check required jobs
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
-          NEEDS_IOS_BUILD: ${{ needs.scope.outputs.needs_ios_build }}
           LINT_RESULT: ${{ needs.lint.result }}
           TESTS_RESULT: ${{ needs.test-and-coverage.result }}
           BUILD_APPS_RESULT: ${{ needs.build-apps.result }}
-          IOS_RESULT: ${{ needs.ios-build.result }}
         run: bash .github/scripts/ci-gate.sh

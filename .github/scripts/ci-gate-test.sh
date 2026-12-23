@@ -3,7 +3,7 @@
 #   bash .github/scripts/ci-gate-test.sh
 #
 # Each case: expected exit code, a description and the environment for ci-gate.sh. The
-# environment starts from an all-green PR that needs every build; a case overrides keys.
+# environment starts from an all-green PR; a case overrides keys.
 
 set -u
 
@@ -16,9 +16,8 @@ check() {
   shift 2
   local actual output
   output=$(env -i PATH="$PATH" \
-    SCOPE_RESULT=success NEEDS_IOS_BUILD=true \
+    SCOPE_RESULT=success \
     LINT_RESULT=success TESTS_RESULT=success BUILD_APPS_RESULT=success \
-    IOS_RESULT=success \
     "$@" bash "$GATE" 2>&1)
   actual=$?
   if [[ "$actual" == "$expected" ]]; then
@@ -32,19 +31,14 @@ check() {
 
 # Passing gates.
 check 0 "everything green"
-check 0 "docs-only PR: iOS skipped on purpose" NEEDS_IOS_BUILD=false IOS_RESULT=skipped
 # The full build on macOS is no longer part of the gate: stale inputs are ignored.
 check 0 "full build result is ignored" NEEDS_FULL_BUILD=true MACOS_RESULT=failure
 
 # scope.
 for result in failure cancelled skipped; do
-  check 1 "scope $result, builds skipped" \
-    SCOPE_RESULT=$result NEEDS_IOS_BUILD= IOS_RESULT=skipped
+  check 1 "scope $result" SCOPE_RESULT=$result
 done
-check 1 "scope failed although every other job passed" SCOPE_RESULT=failure
 check 1 "scope with no result" SCOPE_RESULT=
-check 1 "scope failed even if its outputs said skip" \
-  SCOPE_RESULT=failure NEEDS_IOS_BUILD=false IOS_RESULT=skipped
 
 # Jobs that must always succeed.
 for job in LINT_RESULT TESTS_RESULT BUILD_APPS_RESULT; do
@@ -53,14 +47,11 @@ for job in LINT_RESULT TESTS_RESULT BUILD_APPS_RESULT; do
   done
 done
 
-# iOS.
-for result in failure cancelled; do
-  check 1 "iOS $result" IOS_RESULT=$result
+# iOS is not part of the gate: whatever it did, a PR with the required jobs green passes.
+for result in success failure cancelled skipped ""; do
+  check 0 "iOS ${result:-empty} is ignored" IOS_RESULT=$result NEEDS_IOS_BUILD=true
 done
-check 1 "iOS skipped although scope asked for it" IOS_RESULT=skipped
-check 1 "iOS skipped with no scope output" NEEDS_IOS_BUILD= IOS_RESULT=skipped
-check 1 "iOS with no result" IOS_RESULT=
-check 1 "iOS cancelled although scope said skip" NEEDS_IOS_BUILD=false IOS_RESULT=cancelled
+check 1 "iOS green does not save a red lint" IOS_RESULT=success LINT_RESULT=failure
 
 echo "ci-gate-test: $passed passed, $failed failed"
 [[ "$failed" -eq 0 ]]
