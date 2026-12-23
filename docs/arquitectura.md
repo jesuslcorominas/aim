@@ -106,6 +106,12 @@ retención del 20 % por encima de 40.000 € por décimo).
   uno en uno (un `Mutex`). `TicketPhoto` (`expect`) pinta una foto leída al tamaño que ocupa y
   `rememberPhotoPicker` (`expect`) hace o elige una sin leer su texto. Las fotos no entran en la copia
   de seguridad de Android (`androidApp/src/main/res/xml/`).
+- Compartir un número: `rememberTicketSharer` (`expect`) abre en Android la hoja de compartir del
+  sistema (`ACTION_SEND` con `createChooser`) con el texto de `TicketsUiMapper.shareText` (número, lo
+  jugado y el enlace de Google Play; nunca las notas ni el premio) y, si el número tiene foto, la foto
+  como `content://` de solo lectura del `FileProvider` `<paquete>.scanfiles`, que para eso declara
+  también la ruta `files/ticket-photos/`. En iOS y la JVM no se ofrece y la cara trasera no muestra el
+  botón.
 - `PlatformBackHandler` (`expect`): el botón o gesto de volver en Android; en iOS no hace nada, se
   vuelve con la flecha de la cabecera.
 - `scan/`: `rememberTicketScanner` (`expect`: ML Kit en Android, Vision en iOS, nada en la JVM),
