@@ -38,24 +38,7 @@ fun HistoryScreen(
     PlatformBackHandler(onBack)
     Scaffold(containerColor = AimColors.Background) { padding ->
         Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(AimColors.Blue)
-                    .statusBarsPadding()
-                    .padding(start = 4.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(AimIcons.Back, contentDescription = "Volver", tint = Color.White)
-                }
-                Text(
-                    "Sorteos anteriores",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontSize = 24.sp,
-                    color = Color.White,
-                )
-            }
+            BackHeader("Sorteos anteriores", onBack)
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -69,6 +52,27 @@ fun HistoryScreen(
                 item { Disclaimer(Modifier.padding(top = 8.dp)) }
             }
         }
+    }
+}
+
+/** The blue bar of a secondary screen: back arrow and [title]. */
+@Composable
+internal fun BackHeader(
+    title: String,
+    onBack: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(AimColors.Blue)
+            .statusBarsPadding()
+            .padding(start = 4.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(AimIcons.Back, contentDescription = "Volver", tint = Color.White)
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, fontSize = 24.sp, color = Color.White)
     }
 }
 

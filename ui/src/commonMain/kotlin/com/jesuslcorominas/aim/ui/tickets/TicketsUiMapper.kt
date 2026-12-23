@@ -2,6 +2,8 @@ package com.jesuslcorominas.aim.ui.tickets
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizeCategory
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.PrizeCalculator
 import com.jesuslcorominas.aim.core.model.Ticket
@@ -41,8 +43,36 @@ object TicketsUiMapper {
             status = status(current, nowEpochMillis),
             live = current.drawStatus == DrawStatus.IN_PROGRESS,
             history = current.history.sortedByDescending { it.year }.map { pastDraw(it, sort) },
+            mainPrizes = mainPrizes(current, nowEpochMillis),
         )
     }
+
+    /** The main prizes of the draw of [nowEpochMillis], or null when there is no summary of it. */
+    private fun mainPrizes(
+        current: AppState,
+        nowEpochMillis: Long,
+    ): List<MainPrizeItem>? {
+        val prizes = current.mainPrizes?.takeIf { it.year == DrawCalendar.drawYear(nowEpochMillis) } ?: return null
+        val own = current.tickets.map { it.number }.toSet()
+        return MainPrizes.CATEGORIES.zip(prizes.numbers) { category, number ->
+            MainPrizeItem(
+                title = mainPrizeTitle(category),
+                number = number ?: "Pendiente",
+                prize = "${Money.format(category.prizePerDecimoCents)} al décimo",
+                pending = number == null,
+                owned = number != null && number in own,
+            )
+        }
+    }
+
+    private fun mainPrizeTitle(category: MainPrizeCategory): String =
+        when (category) {
+            MainPrizeCategory.FIRST -> "El Gordo"
+            MainPrizeCategory.SECOND -> "Segundo premio"
+            MainPrizeCategory.THIRD -> "Tercer premio"
+            MainPrizeCategory.FOURTH -> "Cuarto premio"
+            MainPrizeCategory.FIFTH -> "Quinto premio"
+        }
 
     private fun pastDraw(
         draw: PastDraw,

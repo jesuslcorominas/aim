@@ -33,6 +33,8 @@ data class TicketsUiState(
     val viewingPhoto: String? = null,
     /** The number the camera or the gallery is choosing a photo for. */
     val photoTarget: String? = null,
+    /** The main prizes of the draw, in their order; null when there is no summary of this draw. */
+    val mainPrizes: List<MainPrizeItem>? = null,
 )
 
 data class TicketItem(
@@ -43,6 +45,15 @@ data class TicketItem(
     /** Name of its photo in the [TicketPhotoStore], null when it has none (or it is gone). */
     val photo: String? = null,
     val notes: String = "",
+)
+
+/** A main prize: its [number] is «Pendiente» until drawn; [owned] when the user plays it. */
+data class MainPrizeItem(
+    val title: String,
+    val number: String,
+    val prize: String,
+    val pending: Boolean,
+    val owned: Boolean,
 )
 
 /** A draw of a previous year. [note] warns when its prizes may be incomplete. */

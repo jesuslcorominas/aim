@@ -20,6 +20,7 @@ object AimIcons {
         )
 
     val History = icon("M3 12a9 9 0 1 0 2.64-6.36M3 3v6h6M12 7v5l3 2")
+    val Trophy = icon("M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3")
     val Back = icon("M19 12H5M12 19l-7-7 7-7")
     val ChevronUp = icon("M6 15l6-6 6 6")
     val Close = icon("M18 6L6 18M6 6l12 12")

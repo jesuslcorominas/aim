@@ -3,6 +3,7 @@ package com.jesuslcorominas.aim.core
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawResults
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.model.Ticket
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -346,5 +348,118 @@ class CheckTicketsUseCaseTest {
             assertEquals(2026, lottery.requests.single().second)
             assertEquals(2026, repo.current().drawYear)
             assertEquals(listOf(archived2026), repo.current().history)
+        }
+
+    private val gordoOnly = MainPrizes(2026, listOf("11076") + List(12) { null })
+    private val allDrawn =
+        MainPrizes(2026, "11076 41078 65539 83256 63042 46081 80438 94529 91256 09445 54028 68127 42599".split(" "))
+
+    private fun inProgress() = FakeLotteryRepository(DrawResults(DrawStatus.IN_PROGRESS, mapOf("07834" to 2_000)))
+
+    @Test
+    fun aCheckWithResultsStoresTheMainPrizes() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = inProgress().apply { mainPrizes = gordoOnly }
+
+            useCase(repo, lottery, RecordingNotifier())()
+
+            assertEquals(listOf(2026), lottery.mainPrizesRequests)
+            assertEquals(gordoOnly, repo.current().mainPrizes)
+        }
+
+    @Test
+    fun theMainPrizesAreNotAskedWhenTheCheckGetsNoResults() =
+        runTest {
+            val tickets = AppState(listOf(Ticket("07834", 2_000)))
+            val notStarted = FakeLotteryRepository(DrawResults(DrawStatus.NOT_STARTED, emptyMap()))
+            useCase(FakeTicketRepository(tickets), notStarted, RecordingNotifier())()
+            val failed = FakeLotteryRepository(error = IllegalStateException("blocked"))
+            useCase(FakeTicketRepository(tickets), failed, RecordingNotifier())()
+            val empty = inProgress()
+            useCase(FakeTicketRepository(), empty, RecordingNotifier())()
+            val before = inProgress()
+            CheckTicketsUseCase(
+                FakeTicketRepository(tickets),
+                before,
+                RecordingNotifier(),
+                clockAt("2026-12-22T07:59:00Z"),
+            )()
+            val after = inProgress()
+            CheckTicketsUseCase(
+                FakeTicketRepository(tickets),
+                after,
+                RecordingNotifier(),
+                clockAt("2026-12-22T13:30:00Z"),
+            )()
+
+            for (lottery in listOf(notStarted, failed, empty, before, after)) {
+                assertEquals(emptyList(), lottery.mainPrizesRequests)
+            }
+        }
+
+    @Test
+    fun aFailingSummaryLeavesTheCheckAsItWasAndKeepsWhatWasKnown() =
+        runTest {
+            val initial = AppState(listOf(Ticket("07834", 2_000), Ticket("11111", 500)), mainPrizes = gordoOnly)
+            val withSummary = FakeTicketRepository(initial)
+            val good = inProgress().apply { mainPrizes = gordoOnly }
+            val goodNotifier = RecordingNotifier()
+            val goodOutcome = useCase(withSummary, good, goodNotifier)()
+
+            for (broken in listOf<FakeLotteryRepository.() -> Unit>(
+                { mainPrizesError = IllegalStateException("down") },
+                { mainPrizes = null },
+                { mainPrizes = MainPrizes(2025, allDrawn.numbers) },
+            )) {
+                val repo = FakeTicketRepository(initial)
+                val notifier = RecordingNotifier()
+                val outcome = useCase(repo, inProgress().apply(broken), notifier)()
+
+                assertEquals(goodOutcome, outcome)
+                assertEquals(goodNotifier.notified, notifier.notified)
+                assertEquals(withSummary.current(), repo.current())
+                assertEquals(false, repo.current().lastCheckFailed)
+            }
+        }
+
+    @Test
+    fun aKnownMainPrizeDoesNotGoBackToPending() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000)), mainPrizes = gordoOnly))
+            val later = MainPrizes(2026, listOf<String?>(null, "41078") + List(11) { null })
+
+            useCase(repo, inProgress().apply { mainPrizes = later }, RecordingNotifier())()
+
+            assertEquals(listOf("11076", "41078") + List(11) { null }, repo.current().mainPrizes?.numbers)
+        }
+
+    @Test
+    fun theOfficialListStillAsksForTheMainPrizesUntilTheyAreComplete() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.OFFICIAL, emptyMap()))
+            val check = useCase(repo, lottery, RecordingNotifier())
+
+            check()
+            lottery.mainPrizes = gordoOnly
+            assertIs<Outcome.Final>(check())
+            assertEquals(gordoOnly, repo.current().mainPrizes)
+            lottery.mainPrizes = allDrawn
+            assertIs<Outcome.Final>(check())
+            assertEquals(allDrawn, repo.current().mainPrizes)
+            assertIs<Outcome.Final>(check())
+
+            assertEquals(1, lottery.requests.size)
+            assertEquals(3, lottery.mainPrizesRequests.size)
+        }
+
+    @Test
+    fun withoutSummaryStoredTheOfficialListHasNoMainPrizes() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000))))
+            val lottery = FakeLotteryRepository(DrawResults(DrawStatus.OFFICIAL, emptyMap()))
+            useCase(repo, lottery, RecordingNotifier())()
+            assertNull(repo.current().mainPrizes)
         }
 }

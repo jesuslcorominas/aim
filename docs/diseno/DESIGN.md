@@ -76,7 +76,15 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    de editar ni eliminar, en el orden elegido en el listado. Un número que nunca se comprobó dice «Sin
    comprobar». Si la última comprobación fue antes de que terminara el sorteo, una nota avisa de que
    pueden faltar premios.
-7. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."
+7. **Premios mayores**: se abre con el icono de trofeo de la cabecera del listado (delante del de
+   sorteos anteriores), que solo aparece cuando hay un resumen de los premios mayores del sorteo en
+   curso. Cabecera con flecha de volver y «Premios mayores», y una tarjeta por premio en el orden del
+   sorteo: «El Gordo», «Segundo premio», «Tercer premio», dos «Cuarto premio» y ocho «Quinto premio».
+   A la izquierda el título (`blue-dark`, semibold) y el importe por décimo («400.000 € al décimo»,
+   `text-muted`); a la derecha el número en la tipografía de los números (28 sp, `blue`) o «Pendiente»
+   en `text-muted`. Un premio que el usuario juega va con fondo `orange`, texto `on-orange` y la línea
+   «Lo juegas». Aviso de app no oficial al final.
+8. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."
 
 ## Icono
 

@@ -17,6 +17,7 @@ import com.jesuslcorominas.aim.ui.theme.AimTheme
 import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.DeleteTicketDialog
 import com.jesuslcorominas.aim.ui.tickets.HistoryScreen
+import com.jesuslcorominas.aim.ui.tickets.MainPrizesScreen
 import com.jesuslcorominas.aim.ui.tickets.PhotoViewer
 import com.jesuslcorominas.aim.ui.tickets.RemovePhotoDialog
 import com.jesuslcorominas.aim.ui.tickets.TicketBackActions
@@ -54,9 +55,14 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         )
     var choosingSource by remember { mutableStateOf(false) }
     var showingHistory by rememberSaveable { mutableStateOf(false) }
+    var showingMainPrizes by rememberSaveable { mutableStateOf(false) }
     AimTheme {
         if (showingHistory && state.history.isNotEmpty()) {
             HistoryScreen(state.history, onBack = { showingHistory = false })
+            return@AimTheme
+        }
+        state.mainPrizes?.takeIf { showingMainPrizes }?.let { prizes ->
+            MainPrizesScreen(prizes, onBack = { showingMainPrizes = false })
             return@AimTheme
         }
         state.viewingPhoto?.let {
@@ -83,6 +89,7 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             onDelete = viewModel::onDeleteClick,
             onSortChange = viewModel::onSortChange,
             onHistory = { showingHistory = true },
+            onMainPrizes = { showingMainPrizes = true },
             onFlip = viewModel::onFlip,
             back = back,
         )

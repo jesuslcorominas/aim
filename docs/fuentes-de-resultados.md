@@ -35,6 +35,30 @@ sin verificar: la descrita aquí es la de un sorteo ordinario.
 
 No oficial y con unos minutos de retraso, pero abierta.
 
+### Resumen de los premios mayores
+
+`LoteriaNavidadResumen.json` da los números de los premios mayores, aparte de la lista:
+
+- `year`, `status`, `timestamp` y `error` (0 cuando hay datos).
+- `numero1` a `numero13`, en este orden: el Gordo, el segundo, el tercero, los dos cuartos y los
+  ocho quintos. Son enteros sin ceros a la izquierda (`9445` es el 09445) y valen `-1` mientras el
+  premio no ha salido.
+- Otros campos (`fraseSorteoPDF`, `correctedAt`, `prizeTotal`, `sourceUrl`…) que la app no usa.
+
+El orden se comprobó con la respuesta del sorteo terminado del 22/12/2026, cruzando cada número con la
+lista completa: `4000000`, `1250000`, `500000`, dos `200000` y ocho `60000` euros por billete, es decir
+400.000, 125.000, 50.000, 20.000 y 6.000 € por décimo (dos números llevaban además 200 € de otro
+premio). Los importes son fijos y los pone la app; el resumen solo da los números.
+
+La app solo acepta un resumen cuyo `year` es el del sorteo y con `error` 0; si falta alguno de los 13
+campos o no es un número entre `-1` y `99999`, descarta la respuesta entera. Un número que ya conoce no
+vuelve a «Pendiente» aunque una respuesta posterior traiga `-1`. El resumen no se guarda en el
+histórico y se descarta al empezar el ciclo del sorteo siguiente.
+
+Se pide a la réplica gane la fuente que gane la ronda (también si los resultados vienen de SELAE o
+de El País). Si falla, la comprobación de los números y sus avisos siguen igual y se conserva el último
+resumen guardado.
+
 El 22/12/2026 dio los resultados en todas las rondas registradas de la app. Lo comprobado ese día:
 
 - Los premios son euros por billete y se acumulan: el primer premio figura con `4000000` (400.000 € por
@@ -56,6 +80,10 @@ El 22/12/2026 a las 10:28, con el sorteo en marcha, seguía inactiva. No se volv
 Cada ronda pide la lista completa a la primera fuente que tenga datos: 2 peticiones en SELAE (estado
 y lista) y 2 en la réplica de RTVE (estado y lista). Solo si las dos anteriores fallan o no tienen
 datos se llega a El País, que hace 1 petición de estado y 1 más por cada número del usuario.
+
+Además, cada ronda que obtiene resultados de un sorteo empezado hace 1 petición más, la del resumen de
+los premios mayores a la réplica. Con la lista oficial, cuando ya no se piden resultados, se sigue
+pidiendo solo el resumen mientras le falte algún premio.
 
 Las rondas automáticas son cada 5 minutos, pero en Android no hay un único reloj: el servicio del
 sorteo, la cadena de WorkManager, el trabajo periódico de 15 minutos y la pantalla abierta lanzan
@@ -85,6 +113,8 @@ I AimSources: ronda final="RTVE mirror" estado=IN_PROGRESS
   `timeout`, `red` (sin conexión, DNS…) u `otro`.
 - `ronda final=`: la fuente que dio los datos, o `ninguna` con `estado=NOT_STARTED` (las que
   respondieron no tenían datos) o `error=todas-fallaron`.
+- `resumen fuente="RTVE mirror" resultado=… ms=…`: la petición del resumen de los premios mayores, con
+  los mismos `resultado` y `motivo` (sin `estado`).
 
 El log no incluye los números ni los importes del usuario, ni URLs ni el contenido de las respuestas.
 

@@ -2,15 +2,18 @@ package com.jesuslcorominas.aim.ui
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.TicketError
+import com.jesuslcorominas.aim.core.util.Money
 import com.jesuslcorominas.aim.ui.tickets.TicketSort
 import com.jesuslcorominas.aim.ui.tickets.TicketsUiMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -256,5 +259,59 @@ class TicketsUiMapperTest {
         val prize = PrizeNotification("07834", 2_000, 125_000)
         assertEquals("¡El 07834 tiene premio!", NotificationText.title(prize))
         assertEquals("Por tus 20 € te tocan 1.250 €.", NotificationText.body(prize))
+    }
+
+    private val duringTheDraw = Instant.parse("2026-12-22T10:00:00Z").toEpochMilliseconds()
+    private val drawn2026 =
+        MainPrizes(2026, "11076 41078 65539 83256 63042 46081 80438 94529 91256 09445 54028 68127 42599".split(" "))
+
+    @Test
+    fun noMainPrizesWithoutASummaryOfThisDraw() {
+        val numbers = listOf(Ticket("11076", 2_000))
+        assertNull(TicketsUiMapper.map(AppState(numbers, drawYear = 2026), duringTheDraw).mainPrizes)
+        val lastYear = AppState(numbers, drawYear = 2026, mainPrizes = MainPrizes(2025, drawn2026.numbers))
+        assertNull(TicketsUiMapper.map(lastYear, duringTheDraw).mainPrizes)
+    }
+
+    @Test
+    fun aSummaryWithNothingDrawnYetShowsEveryPrizeAsPending() {
+        val state = AppState(drawYear = 2026, mainPrizes = MainPrizes(2026, List(13) { null }))
+        val items = TicketsUiMapper.map(state, duringTheDraw).mainPrizes!!
+        assertEquals(13, items.size)
+        assertTrue(items.all { it.pending && it.number == "Pendiente" && !it.owned })
+    }
+
+    @Test
+    fun mainPrizesInOrderWithTheirNumbersAndPrizesPerDecimo() {
+        val state = AppState(drawYear = 2026, mainPrizes = drawn2026)
+        val items = TicketsUiMapper.map(state, duringTheDraw).mainPrizes!!
+        assertEquals(
+            listOf("El Gordo", "Segundo premio", "Tercer premio") +
+                List(2) { "Cuarto premio" } +
+                List(8) { "Quinto premio" },
+            items.map { it.title },
+        )
+        assertEquals(drawn2026.numbers, items.map { it.number })
+        assertEquals("09445", items[9].number)
+        assertEquals(
+            listOf(40_000_000L, 12_500_000L, 5_000_000L, 2_000_000L, 600_000L).map { "${Money.format(it)} al décimo" },
+            listOf(items[0], items[1], items[2], items[3], items[5]).map { it.prize },
+        )
+        assertEquals("400.000 € al décimo", items[0].prize)
+        assertTrue(items.none { it.pending })
+    }
+
+    @Test
+    fun aMainPrizeTheUserPlaysIsMarked() {
+        val tickets = listOf(Ticket("09445", 2_000), Ticket("12345", 500))
+        val pending = MainPrizes(2026, listOf<String?>(null) + drawn2026.numbers.drop(1))
+        val items =
+            TicketsUiMapper
+                .map(
+                    AppState(tickets, drawYear = 2026, mainPrizes = pending),
+                    duringTheDraw,
+                ).mainPrizes!!
+        assertEquals(listOf(9), items.indices.filter { items[it].owned })
+        assertFalse(items[0].owned)
     }
 }

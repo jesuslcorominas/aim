@@ -3,6 +3,7 @@ package com.jesuslcorominas.aim.ui
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawResults
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.repository.LotteryRepository
@@ -73,6 +74,8 @@ class TicketsViewModelTest {
             calls++
             return DrawResults(DrawStatus.IN_PROGRESS, prizes)
         }
+
+        override suspend fun mainPrizes(drawYear: Int): MainPrizes? = null
     }
 
     private val clock =
