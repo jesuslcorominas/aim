@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 // The texts imitate what OCR returns from tickets. Most are written by hand; the ones named "real" are what
-// ML Kit read from a photo of a real papeleta, with the association's name changed.
+// ML Kit read from a photo of a real décimo or papeleta, with names, numbers, series and serials changed.
 class TicketTextParserTest {
     private fun parse(text: String) = TicketTextParser.parse(text.trimIndent().lines())
 
@@ -166,30 +166,66 @@ class TicketTextParserTest {
     }
 
     @Test
-    fun realPapeletaWithSpelledNumberAmountInWordsAndSerial() {
+    fun realDecimoPlaysTwentyEuros() {
         val result =
             parse(
                 """
+                S. E LoTERIAS Y APUESTAS DEL ESTADO 102/26
+                82913
+                oCHsDO/s/NUEsE/uNTe 143
+                TÍA BACIONAL SERIE
+                5:
+                22 de diciembre de 2026 FRACCIÓN
+                ELLPRESIDENTE, 4
+                PRECIO
+                20
+                IDAD EN EL TEMPLO» EUROS
+                del Triptico realizado por
+                las Medias Figuras. M RCM-FNNT
+                oel Museo Nacional
+                5102605 143>0829137 465
+                """,
+            )
+
+        assertEquals(ScanResult(TicketKind.DECIMO, listOf(ScannedNumber("82913", 2_000))), result)
+    }
+
+    @Test
+    fun realPapeletaWithSpelledNumberAmountInWordsAndSerial() {
+        // The first lines are a keyboard that came out behind the papeleta in the photo.
+        val result =
+            parse(
+                """
+                R T
+                W E
+                H
+                B N M
+                alt
+                cmd
+                Dt Start olt
+                Cmd
                 LOTERIA NACIONAL
                 C D SORTEO EXTRAORDINARI0 DE NAVIDAD
-                444 76
-                COLEGIO DE EJEMPLO
-                CUATRO CUATRO CUATRO SIETE SEIS
+                311 85
+                ESCUEA DE EJEMPLO
+                TRES UNO UNO OCHO CINCO
                 El portador de la presente participación juega
                 DOS Euros con CINCUENTA Centimos en el número arriba indicado
                 para el sorteo que se celebrarå el 22 de Diciembre de 2026
                 Depositario:
                 EI Club
-                Club Deportivo Ejemplo N° Participación
-                La Ejemplar 02018
+                Club Deportivo Escuela De Ejenplo N° Participación
+                La Ejemplia 03027
                 DONATIVO: 0,50 € TOTAL: 3,00 €
+                "Los premios por décimo cuye cuantia sea superior a la que marque en cada momento la legsacon vgente, estaran sujetos a la retencon egal apicadle, en orooorcón al velor nominal de estas paticpacones
                 Caduca a los tres meses
-                Toda participación rota, deteriorada, sin numerar o enmendada será nula
+                "Se recuerda la prohibición exoresa de compra y venta de participaciones a menores de 18 anos, tal y como establece el ariculo 6.2a| de a le 3/201, e 27 de ma0 de regiación dl ivegn
+                Toca partiogación rota, deteriorada, sin numerar o enmendada será nua
                 """,
             )
 
         assertEquals(
-            ScanResult(TicketKind.PARTICIPACION, listOf(ScannedNumber("44476", 250)), donationCents = 50),
+            ScanResult(TicketKind.PARTICIPACION, listOf(ScannedNumber("31185", 250)), donationCents = 50),
             result,
         )
     }
