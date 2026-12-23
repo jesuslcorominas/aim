@@ -2,6 +2,7 @@ package com.jesuslcorominas.aim.core
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawResults
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.repository.LotteryRepository
 import com.jesuslcorominas.aim.core.repository.PrizeNotifier
@@ -45,6 +46,16 @@ class FakeLotteryRepository(
         requests += numbers to drawYear
         error?.let { throw it }
         return results ?: error("No results configured")
+    }
+
+    var mainPrizes: MainPrizes? = null
+    var mainPrizesError: Exception? = null
+    val mainPrizesRequests = mutableListOf<Int>()
+
+    override suspend fun mainPrizes(drawYear: Int): MainPrizes? {
+        mainPrizesRequests += drawYear
+        mainPrizesError?.let { throw it }
+        return mainPrizes
     }
 }
 

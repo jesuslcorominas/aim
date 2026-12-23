@@ -23,6 +23,9 @@ te avisa con una notificación cuando alguno tiene premio.
 - La lista muestra cada número con lo jugado y su premio, con los totales jugado y ganado, y permite
   editar y eliminar. Se puede ordenar por número, por cantidad jugada o por premio (el orden por
   defecto, con los pendientes de comprobar al final); la elección se guarda en el móvil.
+- Muestra en una pantalla propia, abierta con el trofeo de la cabecera, los números del Gordo, el
+  segundo, el tercero, los dos cuartos y los ocho quintos con su importe por décimo, «Pendiente» los
+  que no han salido y marcados los que juegas.
 - Guarda un histórico: el 24 de marzo, cuando los décimos ya han caducado, archiva el sorteo de
   diciembre con lo jugado y lo ganado en cada número, en solo lectura, y deja la lista preparada para el
   siguiente con los mismos números.

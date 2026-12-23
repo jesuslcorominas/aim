@@ -12,4 +12,6 @@ data class AppState(
     val drawYear: Int? = null,
     /** The draws of previous years, one per year. */
     val history: List<PastDraw> = emptyList(),
+    /** The main prizes of the draw of [drawYear] as last read, null if never read. Not kept in [history]. */
+    val mainPrizes: MainPrizes? = null,
 )
