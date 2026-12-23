@@ -21,6 +21,8 @@ data class ScanReview(
     val notes: List<String>,
     val rows: List<ScanRow>,
     val errors: Map<Int, String> = emptyMap(),
+    /** The kept copy of the photo, for every number saved from it. */
+    val photo: String? = null,
 )
 
 object ScanReviewMapper {

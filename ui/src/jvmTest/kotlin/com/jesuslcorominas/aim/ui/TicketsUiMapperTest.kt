@@ -219,6 +219,32 @@ class TicketsUiMapperTest {
     }
 
     @Test
+    fun ticketsCarryTheirPhotoAndNotesAndAMissingPhotoIsNone() {
+        val state =
+            AppState(
+                listOf(
+                    Ticket("00573", 2_000, photo = "a.jpg", notes = "A medias"),
+                    Ticket("11111", 2_000, photo = "gone.jpg"),
+                    Ticket("22222", 2_000),
+                ),
+            )
+        val items = TicketsUiMapper.map(state, 0, TicketSort.NUMBER) { it == "a.jpg" }.items
+        assertEquals(listOf("a.jpg", null, null), items.map { it.photo })
+        assertEquals(listOf("A medias", "", ""), items.map { it.notes })
+    }
+
+    @Test
+    fun textsOfTheBackOfATicket() {
+        assertEquals("Foto del 00573. Toca para verla a pantalla completa", TicketsUiMapper.photoDescription("00573"))
+        assertEquals("Sin imagen", TicketsUiMapper.NO_PHOTO)
+        assertEquals("Hacer una foto del 00573", TicketsUiMapper.takePhotoDescription("00573"))
+        assertEquals("Notas: A medias con Ana", TicketsUiMapper.notesDescription("A medias con Ana"))
+        assertEquals("Sin notas. Toca para añadir", TicketsUiMapper.notesDescription(""))
+        assertEquals("¿Quitar la foto del 00573?", TicketsUiMapper.removePhotoTitle("00573"))
+        assertEquals("Las notas no pueden pasar de 500 caracteres", TicketsUiMapper.error(TicketError.NOTES_TOO_LONG))
+    }
+
+    @Test
     fun errorsAndFormAmounts() {
         TicketError.entries.forEach { assertTrue(TicketsUiMapper.error(it).isNotBlank()) }
         assertEquals("1250", TicketsUiMapper.amountForForm(125_000))
