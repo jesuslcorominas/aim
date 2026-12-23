@@ -25,7 +25,7 @@ class AndroidTicketPhotoStore(
 
     /**
      * The file of the photo [name], or null if [name] is not one this store gives (it comes from the stored
-     * state). Sharing it (#40) needs a FileProvider path for [DIRECTORY].
+     * state). Sharing goes through the FileProvider path of [DIRECTORY] (TicketSharer.android.kt).
      */
     fun fileFor(name: String): File? = ticketPhotoFile(context, name)
 

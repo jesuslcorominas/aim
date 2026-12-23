@@ -180,6 +180,21 @@ object TicketsUiMapper {
 
     const val PHOTO_NOT_SAVED = "No se pudo guardar la foto. Prueba otra vez."
 
+    /**
+     * What sharing a number sends: the number and what is played ([played], as the list shows it), and a
+     * link to the app on Google Play. Never the prize nor the notes, which are private.
+     */
+    fun shareText(
+        number: String,
+        played: String,
+        appId: String,
+    ) = "Juego el $number ($played) en el Sorteo de Navidad\nCon ¿Ya soy millonario?: ${playStoreUrl(appId)}"
+
+    fun playStoreUrl(appId: String) = "https://play.google.com/store/apps/details?id=$appId"
+
+    /** The share button, and the title of the system share sheet. */
+    fun shareDescription(number: String) = "Compartir $number"
+
     /** Amount of a ticket as the form shows it ("20", "2,50"). */
     fun amountForForm(cents: Long): String = Money.format(cents).removeSuffix(" €").replace(".", "")
 }

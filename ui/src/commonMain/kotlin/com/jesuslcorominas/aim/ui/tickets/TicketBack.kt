@@ -46,10 +46,15 @@ private const val QUARTER_TURN = 90f
 private const val CAMERA_DISTANCE = 12f
 private const val NOTES_LINES = 3
 
-/** What the back of a ticket can do. Where the platform keeps no photos, both `can` flags are false. */
+/**
+ * What the back of a ticket can do. Where the platform keeps no photos, both photo `can` flags are false;
+ * where it does not share, [canShare] is.
+ */
 class TicketBackActions(
     val canTakePhoto: Boolean,
     val canPickImage: Boolean,
+    val canShare: Boolean,
+    val onShare: (TicketItem) -> Unit,
     val onPhotoClick: (photo: String) -> Unit,
     val onTakePhoto: (number: String) -> Unit,
     val onPickImage: (number: String) -> Unit,
@@ -114,8 +119,23 @@ private fun TicketBack(
         ) {
             PhotoSlot(item, actions)
             Notes(item, actions, Modifier.weight(1f).fillMaxHeight())
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (item.photo != null && (actions.canTakePhoto || actions.canPickImage)) PhotoMenu(item, actions)
+            // Two rows at most, as tall as the front: sharing next to the photo options, then back.
+            Column(horizontalAlignment = Alignment.End) {
+                val photoMenu = item.photo != null && (actions.canTakePhoto || actions.canPickImage)
+                if (actions.canShare || photoMenu) {
+                    Row {
+                        if (actions.canShare) {
+                            IconButton(onClick = { actions.onShare(item) }) {
+                                Icon(
+                                    AimIcons.Share,
+                                    contentDescription = TicketsUiMapper.shareDescription(item.number),
+                                    tint = AimColors.TextMuted,
+                                )
+                            }
+                        }
+                        if (photoMenu) PhotoMenu(item, actions)
+                    }
+                }
                 IconButton(onClick = onFlip) {
                     Icon(AimIcons.Flip, contentDescription = "Volver", tint = AimColors.TextMuted)
                 }
