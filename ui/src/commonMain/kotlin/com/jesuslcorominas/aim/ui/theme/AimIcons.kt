@@ -27,6 +27,12 @@ object AimIcons {
 
     /** Turn a ticket over: two arrows going round. */
     val Flip = icon("M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3")
+
+    /** Share: three nodes joined. */
+    val Share =
+        icon(
+            "M18 2a3 3 0 1 0 0 6a3 3 0 1 0 0-6ZM6 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6ZM18 16a3 3 0 1 0 0 6a3 3 0 1 0 0-6ZM8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98",
+        )
     val More = icon("M12 5.5v.01M12 12v.01M12 18.5v.01", strokeWidth = 3f)
     val Image =
         icon(

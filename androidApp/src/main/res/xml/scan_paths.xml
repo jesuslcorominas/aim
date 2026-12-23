@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Photos of tickets taken with the camera app, read and then discarded (ui: TicketScanner.android.kt). -->
+<!--
+  scans: photos of tickets taken with the camera app, read and then discarded (ui: TicketScanner.android.kt).
+  ticket-photos: the kept photo of a number, shared read-only when the user shares it (ui: TicketSharer.android.kt).
+-->
 <paths>
     <cache-path name="scans" path="scans/" />
+    <files-path name="ticket-photos" path="ticket-photos/" />
 </paths>

@@ -25,6 +25,7 @@ import com.jesuslcorominas.aim.ui.tickets.TicketFormSheet
 import com.jesuslcorominas.aim.ui.tickets.TicketsScreen
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
 import com.jesuslcorominas.aim.ui.tickets.rememberPhotoPicker
+import com.jesuslcorominas.aim.ui.tickets.rememberTicketSharer
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Root of the app, shared by Android and iOS. Koin must be started before. */
@@ -47,10 +48,13 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             },
             onCancelled = { photoTarget = null },
         )
+    val sharer = rememberTicketSharer()
     val back =
         TicketBackActions(
             canTakePhoto = picker.canTakePhoto,
             canPickImage = picker.canPickImage,
+            canShare = sharer.canShare,
+            onShare = sharer::share,
             onPhotoClick = viewModel::onPhotoClick,
             onTakePhoto = {
                 photoTarget = it

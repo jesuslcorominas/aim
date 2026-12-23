@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,10 +47,18 @@ private const val QUARTER_TURN = 90f
 private const val CAMERA_DISTANCE = 12f
 private const val NOTES_LINES = 3
 
-/** What the back of a ticket can do. Where the platform keeps no photos, both `can` flags are false. */
+// Two rows of 48 dp buttons on the back: the front is never shorter, whatever the font size.
+private val MIN_HEIGHT = 96.dp
+
+/**
+ * What the back of a ticket can do. Where the platform keeps no photos, both photo `can` flags are false;
+ * where it does not share, [canShare] is.
+ */
 class TicketBackActions(
     val canTakePhoto: Boolean,
     val canPickImage: Boolean,
+    val canShare: Boolean,
+    val onShare: (TicketItem) -> Unit,
     val onPhotoClick: (photo: String) -> Unit,
     val onTakePhoto: (number: String) -> Unit,
     val onPickImage: (number: String) -> Unit,
@@ -80,6 +89,7 @@ internal fun FlippableTicket(
     ) {
         front(
             Modifier
+                .heightIn(min = MIN_HEIGHT)
                 .graphicsLayer { alpha = if (showingBack) 0f else 1f }
                 .then(if (showingBack) Modifier.clearAndSetSemantics {} else Modifier),
         )
@@ -108,14 +118,29 @@ private fun TicketBack(
                 .clickable(onClickLabel = "Volver a la cara delantera", role = Role.Button, onClick = onFlip),
     ) {
         Row(
-            Modifier.padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PhotoSlot(item, actions)
-            Notes(item, actions, Modifier.weight(1f).fillMaxHeight())
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (item.photo != null && (actions.canTakePhoto || actions.canPickImage)) PhotoMenu(item, actions)
+            Notes(item, actions, Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp))
+            // Two rows at most, which MIN_HEIGHT fits: sharing next to the photo options, then back.
+            Column(horizontalAlignment = Alignment.End) {
+                val photoMenu = item.photo != null && (actions.canTakePhoto || actions.canPickImage)
+                if (actions.canShare || photoMenu) {
+                    Row {
+                        if (actions.canShare) {
+                            IconButton(onClick = { actions.onShare(item) }) {
+                                Icon(
+                                    AimIcons.Share,
+                                    contentDescription = TicketsUiMapper.shareDescription(item.number),
+                                    tint = AimColors.TextMuted,
+                                )
+                            }
+                        }
+                        if (photoMenu) PhotoMenu(item, actions)
+                    }
+                }
                 IconButton(onClick = onFlip) {
                     Icon(AimIcons.Flip, contentDescription = "Volver", tint = AimColors.TextMuted)
                 }

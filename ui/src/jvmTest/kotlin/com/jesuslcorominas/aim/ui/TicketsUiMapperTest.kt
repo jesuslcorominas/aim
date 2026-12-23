@@ -248,6 +248,44 @@ class TicketsUiMapperTest {
     }
 
     @Test
+    fun shareTextHasTheNumberThePlayedAmountAndTheStoreLink() {
+        assertEquals(
+            "Juego el 00573 (40 €) en el Sorteo de Navidad\n" +
+                "Con ¿Ya soy millonario?: https://play.google.com/store/apps/details?id=com.jesuslcorominas.aim",
+            TicketsUiMapper.shareText("00573", "40 €", "com.jesuslcorominas.aim"),
+        )
+        assertEquals("Compartir 00573", TicketsUiMapper.shareDescription("00573"))
+    }
+
+    @Test
+    fun shareTextUsesTheListAmountAndLeavesOutThePrizeAndTheNotes() {
+        val state =
+            AppState(
+                listOf(
+                    Ticket("00573", 125_000, 10_000_000, notes = "A medias con Ana"),
+                    Ticket("11111", 250),
+                ),
+                drawStatus = DrawStatus.OFFICIAL,
+            )
+        val texts =
+            TicketsUiMapper.map(state, 0, TicketSort.NUMBER).items.map {
+                TicketsUiMapper.shareText(it.number, it.played, "id")
+            }
+        assertEquals(
+            listOf(
+                "Juego el 00573 (1.250 €) en el Sorteo de Navidad",
+                "Juego el 11111 (2,50 €) en el Sorteo de Navidad",
+            ),
+            texts.map { it.lineSequence().first() },
+        )
+        texts.forEach {
+            assertFalse("Ana" in it)
+            assertFalse("Premio" in it || "premio" in it)
+            assertFalse("100.000" in it)
+        }
+    }
+
+    @Test
     fun errorsAndFormAmounts() {
         TicketError.entries.forEach { assertTrue(TicketsUiMapper.error(it).isNotBlank()) }
         assertEquals("1250", TicketsUiMapper.amountForForm(125_000))
