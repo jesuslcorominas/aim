@@ -63,6 +63,7 @@ object DrawWatch : KoinComponent {
     private const val ALARM_REQUEST = 1
     private const val PREFS = "draw-start"
     private const val KEY_NOTIFIED_YEAR = "notified-year"
+    private const val KEY_WARNING_DISMISSED_YEAR = "dialog-dismissed-year"
     private const val NO_YEAR = -1
 
     private val repository: TicketRepository by inject()
@@ -91,6 +92,36 @@ object DrawWatch : KoinComponent {
     suspend fun onAppVisible(context: Context) {
         val state = repository.current()
         if (isDue(state)) start(context) else scheduleStart(context)
+    }
+
+    /** What the app cannot do at 9:00 without a permission, to tell the user before the draw. */
+    enum class Warning { NOTIFICATIONS, EXACT_ALARMS }
+
+    /**
+     * Before the draw, with numbers saved: the missing permission that keeps the app from starting on
+     * its own (exact alarms) or from telling the user (notifications). Null once dismissed this year.
+     */
+    suspend fun preDrawWarning(context: Context): Warning? {
+        val now = System.currentTimeMillis()
+        if (DrawCalendar.upcomingDrawStart(now) == null) return null
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_WARNING_DISMISSED_YEAR, NO_YEAR) == DrawCalendar.drawYear(now)) return null
+        if (repository.current().tickets.isEmpty()) return null
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        return when {
+            !NotificationManagerCompat.from(context).areNotificationsEnabled() -> Warning.NOTIFICATIONS
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms() -> Warning.EXACT_ALARMS
+            else -> null
+        }
+    }
+
+    /** "Not now": the warning does not come back until the next draw. */
+    fun dismissPreDrawWarning(context: Context) {
+        context
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_WARNING_DISMISSED_YEAR, DrawCalendar.drawYear(System.currentTimeMillis()))
+            .apply()
     }
 
     /** Starts the service. Returns false where Android does not allow it (app in the background). */
