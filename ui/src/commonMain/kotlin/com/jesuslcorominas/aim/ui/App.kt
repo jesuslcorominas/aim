@@ -17,6 +17,7 @@ import com.jesuslcorominas.aim.ui.theme.AimTheme
 import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.DeleteTicketDialog
 import com.jesuslcorominas.aim.ui.tickets.HistoryScreen
+import com.jesuslcorominas.aim.ui.tickets.MainPrizesScreen
 import com.jesuslcorominas.aim.ui.tickets.TicketFormSheet
 import com.jesuslcorominas.aim.ui.tickets.TicketsScreen
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
@@ -33,9 +34,14 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
     val scanner = rememberTicketScanner(viewModel::onScanEvent)
     var choosingSource by remember { mutableStateOf(false) }
     var showingHistory by rememberSaveable { mutableStateOf(false) }
+    var showingMainPrizes by rememberSaveable { mutableStateOf(false) }
     AimTheme {
         if (showingHistory && state.history.isNotEmpty()) {
             HistoryScreen(state.history, onBack = { showingHistory = false })
+            return@AimTheme
+        }
+        state.mainPrizes?.takeIf { showingMainPrizes }?.let { prizes ->
+            MainPrizesScreen(prizes, onBack = { showingMainPrizes = false })
             return@AimTheme
         }
         TicketsScreen(
@@ -58,6 +64,7 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             onDelete = viewModel::onDeleteClick,
             onSortChange = viewModel::onSortChange,
             onHistory = { showingHistory = true },
+            onMainPrizes = { showingMainPrizes = true },
         )
         state.form?.let { form ->
             TicketFormSheet(

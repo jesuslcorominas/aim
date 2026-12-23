@@ -69,13 +69,14 @@ fun TicketsScreen(
     onDelete: (String) -> Unit,
     onSortChange: (TicketSort) -> Unit,
     onHistory: () -> Unit,
+    onMainPrizes: () -> Unit,
 ) {
     Scaffold(
         containerColor = AimColors.Background,
         floatingActionButton = { AddButton(state.addSource, onAdd, onUnlockAddSource) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-            Header(state, onCheckNow, onHistory)
+            Header(state, onCheckNow, onHistory, onMainPrizes)
             if (state.items.isEmpty()) {
                 EmptyState(onAdd)
             } else {
@@ -208,6 +209,7 @@ private fun Header(
     state: TicketsUiState,
     onCheckNow: () -> Unit,
     onHistory: () -> Unit,
+    onMainPrizes: () -> Unit,
 ) {
     Column(
         Modifier
@@ -225,6 +227,11 @@ private fun Header(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
+            if (state.mainPrizes != null) {
+                IconButton(onClick = onMainPrizes) {
+                    Icon(AimIcons.Trophy, contentDescription = "Premios mayores", tint = Color.White)
+                }
+            }
             if (state.history.isNotEmpty()) {
                 IconButton(onClick = onHistory) {
                     Icon(AimIcons.History, contentDescription = "Sorteos anteriores", tint = Color.White)

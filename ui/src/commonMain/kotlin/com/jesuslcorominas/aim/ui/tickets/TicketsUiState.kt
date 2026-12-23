@@ -25,6 +25,8 @@ data class TicketsUiState(
     val message: String? = null,
     /** The draws of previous years, the latest first. Read-only. */
     val history: List<PastDrawItem> = emptyList(),
+    /** The main prizes of the draw, in their order; null when there is no summary of this draw. */
+    val mainPrizes: List<MainPrizeItem>? = null,
 )
 
 data class TicketItem(
@@ -32,6 +34,15 @@ data class TicketItem(
     val played: String,
     val prize: String,
     val won: Boolean,
+)
+
+/** A main prize: its [number] is «Pendiente» until drawn; [owned] when the user plays it. */
+data class MainPrizeItem(
+    val title: String,
+    val number: String,
+    val prize: String,
+    val pending: Boolean,
+    val owned: Boolean,
 )
 
 /** A draw of a previous year. [note] warns when its prizes may be incomplete. */
