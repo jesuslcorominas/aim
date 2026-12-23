@@ -15,32 +15,39 @@
 <body>
   <h1>Política de privacidad</h1>
   <p>Aplicación: <strong>¿Ya soy millonario?</strong> (Android, paquete <code>com.jesuslcorominas.aim</code>).</p>
-  <p>Fecha de vigencia: 21 de diciembre de 2026.</p>
+  <p>Fecha de vigencia: 23 de diciembre de 2026.</p>
 
   <h2>Resumen</h2>
-  <p>La aplicación no tiene cuentas, no muestra anuncios y no incluye analítica propia. Los números que apuntas y lo que juegas en cada uno se guardan solo en tu móvil. No enviamos tus datos a ningún servidor del desarrollador, porque no existe ninguno. Lo que sale del móvil es poco y se explica más abajo: los datos de diagnóstico del lector de texto de Google (ML Kit) y, solo si las otras fuentes de resultados fallan o aún no tienen datos, la consulta de tus números a El País.</p>
+  <p>La aplicación no tiene cuentas, no muestra anuncios y no incluye analítica propia. Los números que apuntas y lo que juegas en cada uno se guardan solo en tu móvil. No enviamos tus datos a ningún servidor del desarrollador, porque no existe ninguno. Lo que sale del móvil es poco y se explica más abajo: los datos de diagnóstico del lector de texto de Google (ML Kit) y, solo si las otras fuentes de resultados fallan o aún no tienen datos, la consulta de tus números a El País. Además, si compartes un número, pasa a la aplicación que tú elijas.</p>
 
   <h2>Quién es el responsable</h2>
   <p>El desarrollador de la aplicación. Para cualquier consulta sobre privacidad escribe a <a href="mailto:admin@jesuslcorominas.com">admin@jesuslcorominas.com</a>.</p>
 
   <h2>Qué datos usa la aplicación</h2>
   <ul>
-    <li><strong>Tus números y lo que juegas en cada uno.</strong> Los introduces tú, a mano o escaneando el boleto. Se guardan únicamente en el almacenamiento privado de la aplicación en tu móvil. Solo salen del móvil en el caso que se explica en «Consultas de resultados».</li>
+    <li><strong>Tus números y lo que juegas en cada uno.</strong> Los introduces tú, a mano o escaneando el boleto. Se guardan únicamente en el almacenamiento privado de la aplicación en tu móvil. Solo salen del móvil en el caso que se explica en «Consultas de resultados» y cuando tú compartes uno (ver «Compartir un número»).</li>
+    <li><strong>Las notas que escribas en cada número</strong> (por ejemplo, con quién lo compartes). Se guardan solo en tu móvil, junto al número, y no salen de él.</li>
+    <li><strong>La foto asociada a cada número</strong>, si la tiene: la del escaneo o la que hagas o elijas después. Ver «Cámara y galería».</li>
     <li><strong>El último estado de la comprobación</strong> (si el sorteo ha terminado, cuándo se consultó por última vez y los premios calculados). También se guarda solo en tu móvil.</li>
+    <li><strong>El histórico de sorteos anteriores:</strong> los números que jugaste cada año, lo que jugaste y lo que ganaste, sin notas ni fotos. También solo en tu móvil.</li>
     <li><strong>Los ajustes de la aplicación</strong>, por ejemplo la forma de añadir números que hayas fijado. También solo en tu móvil.</li>
   </ul>
-  <p>Si borras un número o desinstalas la aplicación, estos datos desaparecen del móvil.</p>
+  <p>Si borras un número, desaparece de la lista actual con sus notas y su foto; los años ya archivados en el histórico se conservan. Al empezar un sorteo nuevo, los números siguen en la lista con sus notas y sin sus fotos, que se borran del móvil la siguiente vez que abres la aplicación. Si desinstalas la aplicación o borras sus datos en los ajustes del sistema, todos estos datos desaparecen del móvil.</p>
 
   <h2>Copia de seguridad de Android</h2>
-  <p>La aplicación permite la copia de seguridad automática de Android (<code>allowBackup</code>). Si tienes activada la copia de seguridad en tu dispositivo, Android puede incluir los datos de la aplicación descritos arriba en la copia de tu cuenta de Google y restaurarlos al cambiar de móvil. Esa copia la gestiona Android y es tuya: el desarrollador no tiene acceso a ella. Puedes desactivarla en los ajustes del sistema.</p>
+  <p>La aplicación permite la copia de seguridad automática de Android (<code>allowBackup</code>). Si tienes activada la copia de seguridad en tu dispositivo, Android puede incluir los datos de la aplicación descritos arriba en la copia de tu cuenta de Google y restaurarlos al cambiar de móvil. Esa copia la gestiona Android y es tuya: el desarrollador no tiene acceso a ella. Puedes desactivarla en los ajustes del sistema. Las fotos asociadas a los números no entran en esa copia ni en el paso de datos a un móvil nuevo; los números, sus notas y los ajustes sí.</p>
 
-  <h2>Cámara y galería: escaneo del boleto</h2>
-  <p>Para apuntar un número puedes hacer una foto del décimo o de la papeleta, o elegir una foto de la galería. La aplicación no pide permiso de cámara ni de acceso a tus fotos:</p>
+  <h2>Cámara y galería: escaneo y foto del boleto</h2>
+  <p>Para apuntar un número puedes hacer una foto del décimo o de la papeleta, o elegir una foto de la galería, y después puedes hacer o elegir otra para un número. La aplicación no pide permiso de cámara ni de acceso a tus fotos:</p>
   <ul>
-    <li>La foto con la cámara la hace la aplicación de cámara del sistema y se guarda en la carpeta de caché privada de la aplicación (<code>scans</code>). La aplicación la borra al hacer la siguiente foto, y Android puede vaciar esa caché antes.</li>
-    <li>Si eliges una foto de la galería, la aplicación la lee a través del selector de fotos del sistema, solo la imagen que elijas, y no guarda ninguna copia.</li>
+    <li>La foto con la cámara la hace la aplicación de cámara del sistema y se guarda primero en la carpeta de caché privada de la aplicación (<code>scans</code>). La aplicación la borra al hacer la siguiente foto, y Android puede vaciar esa caché antes.</li>
+    <li>Si eliges una foto de la galería, la aplicación la lee a través del selector de fotos del sistema, solo la imagen que elijas.</li>
+    <li>De la foto con la que añades un número, o de la que asocias después, la aplicación guarda una copia reducida en su almacenamiento privado, para enseñártela con el número. Al escanear, la copia se hace en cuanto se lee la foto; si descartas la revisión sin guardar ningún número, se borra en ese momento. Esa copia no lleva los metadatos de la foto original, como la ubicación. Se borra al quitar la foto, al borrar todos los números que la usan o, tras empezar un sorteo nuevo, la siguiente vez que abres la aplicación. No se sube a ningún servidor, no entra en la copia de seguridad de Android y no se guarda en tu galería.</li>
     <li>El texto de la imagen se reconoce en tu móvil. La imagen y el texto reconocido no se envían a ningún servidor de la aplicación. Antes de guardar nada, revisas y corriges lo que se ha leído.</li>
   </ul>
+
+  <h2>Compartir un número</h2>
+  <p>Desde la cara trasera de un número puedes compartirlo con la hoja de compartir del sistema. Solo ocurre cuando tú lo pides, y eres tú quien elige la aplicación de destino. La aplicación le pasa únicamente el número, la cantidad que juegas, un enlace a la aplicación en Google Play y, si el número tiene foto, esa foto, con permiso solo para leerla. Nunca pasa las notas ni el premio. La aplicación no envía nada por sí misma: lo que pase después (enviarlo, guardarlo o publicarlo) depende de la aplicación que elijas y de sus condiciones.</p>
 
   <h2>Reconocimiento de texto de Google (ML Kit)</h2>
   <p>Para leer el boleto, la aplicación usa la biblioteca de reconocimiento de texto de Google ML Kit, con el modelo incluido en la propia aplicación. Según las condiciones y la divulgación de datos de ML Kit para Google Play, las imágenes y el texto reconocido no salen del dispositivo. Sin embargo, el SDK puede enviar a Google información del dispositivo y de la aplicación, métricas de rendimiento, la configuración y los eventos de uso de la API y identificadores por instalación, con fines de diagnóstico y analítica de uso. Estos datos viajan cifrados mediante HTTPS y Google no los cede a terceros. El desarrollador no recibe estos datos. Puedes consultar el detalle en <a href="https://developers.google.com/ml-kit/android-data-disclosure">developers.google.com/ml-kit/android-data-disclosure</a> y en las condiciones de ML Kit (<a href="https://developers.google.com/ml-kit/terms">developers.google.com/ml-kit/terms</a>).</p>

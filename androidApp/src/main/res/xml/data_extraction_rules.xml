@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. The photos of the numbers stay out of the cloud backup and of the transfer to a new
+     device; the numbers, their notes and the settings (shared_prefs) go on in both. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="ticket-photos/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="ticket-photos/" />
+    </device-transfer>
+</data-extraction-rules>

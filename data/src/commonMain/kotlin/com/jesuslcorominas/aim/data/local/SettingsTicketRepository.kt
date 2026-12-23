@@ -2,6 +2,8 @@ package com.jesuslcorominas.aim.data.local
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawStatus
+import com.jesuslcorominas.aim.core.model.MainPrizes
+import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.repository.TicketRepository
 import com.russhwolf.settings.Settings
@@ -54,8 +56,53 @@ internal class SettingsTicketRepository(
         val amountCents: Long,
         val prizePerDecimoCents: Long? = null,
         val notifiedPrizeCents: Long? = null,
-    )
+        // Missing in what was stored before photos and notes.
+        val photo: String? = null,
+        val notes: String = "",
+    ) {
+        fun toTicket() = Ticket(number, amountCents, prizePerDecimoCents, notifiedPrizeCents, photo, notes)
 
+        companion object {
+            fun from(ticket: Ticket) =
+                StoredTicket(
+                    ticket.number,
+                    ticket.amountCents,
+                    ticket.prizePerDecimoCents,
+                    ticket.notifiedPrizeCents,
+                    ticket.photo,
+                    ticket.notes,
+                )
+        }
+    }
+
+    @Serializable
+    private data class StoredPastDraw(
+        val year: Int,
+        val tickets: List<StoredTicket> = emptyList(),
+        val drawStatus: String = DrawStatus.UNKNOWN.name,
+    ) {
+        fun toPastDraw() = PastDraw(year, tickets.map { it.toTicket() }, statusOf(drawStatus))
+
+        companion object {
+            fun from(draw: PastDraw) =
+                StoredPastDraw(draw.year, draw.tickets.map(StoredTicket::from), draw.drawStatus.name)
+        }
+    }
+
+    @Serializable
+    private data class StoredMainPrizes(
+        val year: Int,
+        val numbers: List<String?> = emptyList(),
+    ) {
+        /** Null when it does not hold every main prize: something else wrote it. */
+        fun toMainPrizes() = if (numbers.size == MainPrizes.COUNT) MainPrizes(year, numbers) else null
+
+        companion object {
+            fun from(prizes: MainPrizes) = StoredMainPrizes(prizes.year, prizes.numbers)
+        }
+    }
+
+    // The fields after lastCheckFailed are missing in what version 1.0.2 and earlier stored.
     @Serializable
     private data class StoredState(
         val version: Int = 1,
@@ -63,38 +110,38 @@ internal class SettingsTicketRepository(
         val drawStatus: String = DrawStatus.UNKNOWN.name,
         val lastCheckEpochMillis: Long? = null,
         val lastCheckFailed: Boolean = false,
+        val drawYear: Int? = null,
+        val history: List<StoredPastDraw> = emptyList(),
+        val mainPrizes: StoredMainPrizes? = null,
     ) {
         fun toState() =
             AppState(
-                tickets =
-                    tickets.map {
-                        Ticket(
-                            it.number,
-                            it.amountCents,
-                            it.prizePerDecimoCents,
-                            it.notifiedPrizeCents,
-                        )
-                    },
-                drawStatus = DrawStatus.entries.firstOrNull { it.name == drawStatus } ?: DrawStatus.UNKNOWN,
+                tickets = tickets.map { it.toTicket() },
+                drawStatus = statusOf(drawStatus),
                 lastCheckEpochMillis = lastCheckEpochMillis,
                 lastCheckFailed = lastCheckFailed,
+                drawYear = drawYear,
+                history = history.map { it.toPastDraw() },
+                mainPrizes = mainPrizes?.toMainPrizes(),
             )
 
         companion object {
             fun from(state: AppState) =
                 StoredState(
-                    tickets =
-                        state.tickets.map {
-                            StoredTicket(it.number, it.amountCents, it.prizePerDecimoCents, it.notifiedPrizeCents)
-                        },
+                    tickets = state.tickets.map(StoredTicket::from),
                     drawStatus = state.drawStatus.name,
                     lastCheckEpochMillis = state.lastCheckEpochMillis,
                     lastCheckFailed = state.lastCheckFailed,
+                    drawYear = state.drawYear,
+                    history = state.history.map(StoredPastDraw::from),
+                    mainPrizes = state.mainPrizes?.let(StoredMainPrizes::from),
                 )
         }
     }
 
     private companion object {
         const val KEY = "aim.state"
+
+        fun statusOf(name: String) = DrawStatus.entries.firstOrNull { it.name == name } ?: DrawStatus.UNKNOWN
     }
 }

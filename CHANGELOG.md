@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-23)
+
+- Al empezar un ciclo nuevo, la primera comprobación olvida los premios, los avisos y el estado del sorteo anterior; conserva los números y lo jugado (PR #33, issue #32).
+- Histórico de sorteos: el 24 de marzo se archiva el sorteo de diciembre en solo lectura, con lo jugado y lo ganado en cada número, y la lista queda preparada para el siguiente (PR #37, issue #34).
+- Pantalla de premios mayores, abierta con el trofeo de la cabecera: el Gordo, el segundo, el tercero, los cuartos y los quintos con su importe, «Pendiente» los que no han salido y marcados los que juegas (PR #44, issue #35).
+- Android: el aviso de las 9:00 llega aunque el móvil esté en reposo o con ahorro de batería y sin el permiso de alarmas exactas. Antes del sorteo, un diálogo avisa si falta algún permiso y lleva a su pantalla (PR #46, issue #36).
+- Un toque gira el número y enseña en la cara trasera su foto (la del escaneo, o una que hagas o elijas) y tus notas; las fotos no entran en la copia de seguridad (PR #45, issues #38 y #39).
+- Android: compartir un número desde la cara trasera, con lo jugado, el enlace de Google Play y la foto si la tiene; nunca las notas ni el premio (PR #47, issue #40).
+
 ## 1.0.2 (2026-12-21)
 
 - El aviso de número repetido se ve ahora con fondo naranja (PR #27, issue #9).

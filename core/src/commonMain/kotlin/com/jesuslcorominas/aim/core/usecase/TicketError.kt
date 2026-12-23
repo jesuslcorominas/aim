@@ -10,6 +10,9 @@ enum class TicketError {
 
     /** The ticket being edited or deleted no longer exists. */
     NOT_FOUND,
+
+    /** The notes are longer than [com.jesuslcorominas.aim.core.util.TicketNotes.MAX_LENGTH]. */
+    NOTES_TOO_LONG,
 }
 
 /** Result of saving a ticket: null on success, otherwise the error. */

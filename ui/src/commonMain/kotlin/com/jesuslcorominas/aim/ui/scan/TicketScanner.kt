@@ -7,9 +7,10 @@ sealed interface ScanEvent {
     /** The photo is taken or chosen and its text is being read. */
     data object Reading : ScanEvent
 
-    /** The lines of text read from the photo, top to bottom. */
+    /** The lines of text read from the photo, top to bottom, and the photo (a platform URI) if it can be kept. */
     data class Text(
         val lines: List<String>,
+        val photo: String? = null,
     ) : ScanEvent
 
     data object Cancelled : ScanEvent

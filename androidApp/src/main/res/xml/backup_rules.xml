@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier. The photos of the numbers stay out of the backup; the numbers, their notes and the
+     settings (shared_prefs) go on in it. -->
+<full-backup-content>
+    <exclude domain="file" path="ticket-photos/" />
+</full-backup-content>

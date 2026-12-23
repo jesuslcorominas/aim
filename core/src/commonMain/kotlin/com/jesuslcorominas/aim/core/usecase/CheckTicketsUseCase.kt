@@ -17,7 +17,11 @@ import kotlin.time.Clock
  *
  * Numbers with a prize keep being checked, because a number can add prizes as the draw goes on
  * (a main prize plus the approximations, the hundred and the reintegro). A prize is notified the first
- * time it appears and again only when its amount changes.
+ * time it appears and again only when its amount changes. The first check of a new draw archives the
+ * previous one.
+ *
+ * A check that gets results also reads the summary of the main prizes, apart: whatever happens to it, the
+ * check of the numbers stays as it is.
  */
 class CheckTicketsUseCase(
     private val tickets: TicketRepository,
@@ -67,14 +71,19 @@ class CheckTicketsUseCase(
         mutex.withLock {
             val now = clock.now().toEpochMilliseconds()
             if (!manual && isAutoCheckOver(now)) return@withLock Outcome.OutsideWindow
-            val current = tickets.current()
+            val year = drawYear(now)
+            val current = currentForDrawAt(now)
             val numbers = current.tickets.map { it.number }.toSet()
             if (numbers.isEmpty()) return@withLock Outcome.NothingToCheck
             upcomingDrawStart(now)?.let { return@withLock Outcome.BeforeDraw(it) }
-            if (current.isFinal(now)) return@withLock Outcome.Final(notifyStored())
+            if (current.isFinal(year)) {
+                val notified = notifyStored()
+                if (current.mainPrizes?.takeIf { it.year == year }?.isComplete != true) refreshMainPrizes(year)
+                return@withLock Outcome.Final(notified)
+            }
             val results =
                 try {
-                    lottery.results(numbers, drawYear(now))
+                    lottery.results(numbers, year)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (
@@ -102,11 +111,38 @@ class CheckTicketsUseCase(
                     drawStatus = results.status,
                     lastCheckEpochMillis = now,
                     lastCheckFailed = false,
+                    drawYear = year,
                 )
             }
             if (toNotify.isNotEmpty()) notifier.notify(toNotify)
+            if (results.status != DrawStatus.NOT_STARTED) refreshMainPrizes(year)
             Outcome.Checked(toNotify)
         }
+
+    /** The stored state, archiving first (and storing it) what belongs to a previous draw. */
+    private suspend fun currentForDrawAt(now: Long): AppState {
+        val stored = tickets.current()
+        if (stored.forDrawAt(now, drawYear) === stored) return stored
+        return tickets.update { it.forDrawAt(now, drawYear) }
+    }
+
+    /** Reads and stores the main prizes of [year]. A failure is left out: the source already logged it. */
+    private suspend fun refreshMainPrizes(year: Int) {
+        val latest =
+            try {
+                lottery.mainPrizes(year)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+            ) {
+                null
+            }
+        if (latest == null || latest.year != year) return
+        tickets.update { state ->
+            state.copy(mainPrizes = state.mainPrizes?.takeIf { it.year == year }?.mergedWith(latest) ?: latest)
+        }
+    }
 
     private suspend fun notifyStored(): List<PrizeNotification> {
         val toNotify = mutableListOf<PrizeNotification>()
@@ -115,12 +151,11 @@ class CheckTicketsUseCase(
         return toNotify
     }
 
-    private fun AppState.isFinal(now: Long): Boolean {
-        val last = lastCheckEpochMillis ?: return false
-        return drawStatus == DrawStatus.OFFICIAL &&
-            drawYear(last) == drawYear(now) &&
+    private fun AppState.isFinal(year: Int): Boolean =
+        lastCheckEpochMillis != null &&
+            drawStatus == DrawStatus.OFFICIAL &&
+            ownDrawYear() == year &&
             tickets.all { it.prizePerDecimoCents != null }
-    }
 
     private fun Ticket.notifyIfChanged(toNotify: MutableList<PrizeNotification>): Ticket {
         val prize = prizeCents ?: return this

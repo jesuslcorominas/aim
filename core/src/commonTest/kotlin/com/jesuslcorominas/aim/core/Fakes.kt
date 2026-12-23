@@ -2,6 +2,7 @@ package com.jesuslcorominas.aim.core
 
 import com.jesuslcorominas.aim.core.model.AppState
 import com.jesuslcorominas.aim.core.model.DrawResults
+import com.jesuslcorominas.aim.core.model.MainPrizes
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.repository.LotteryRepository
 import com.jesuslcorominas.aim.core.repository.PrizeNotifier
@@ -15,10 +16,18 @@ class FakeTicketRepository(
     override val state: StateFlow<AppState>
         get() = flow
     private val flow = MutableStateFlow(initial)
+    var updates = 0
+        private set
+
+    /** Another write that lands right before the next [update]. */
+    var writeInBetween: ((AppState) -> AppState)? = null
 
     override suspend fun current(): AppState = flow.value
 
     override suspend fun update(transform: (AppState) -> AppState): AppState {
+        updates++
+        writeInBetween?.let { flow.value = it(flow.value) }
+        writeInBetween = null
         flow.value = transform(flow.value)
         return flow.value
     }
@@ -37,6 +46,16 @@ class FakeLotteryRepository(
         requests += numbers to drawYear
         error?.let { throw it }
         return results ?: error("No results configured")
+    }
+
+    var mainPrizes: MainPrizes? = null
+    var mainPrizesError: Exception? = null
+    val mainPrizesRequests = mutableListOf<Int>()
+
+    override suspend fun mainPrizes(drawYear: Int): MainPrizes? {
+        mainPrizesRequests += drawYear
+        mainPrizesError?.let { throw it }
+        return mainPrizes
     }
 }
 
