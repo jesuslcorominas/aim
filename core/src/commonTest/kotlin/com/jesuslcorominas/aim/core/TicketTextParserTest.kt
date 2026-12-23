@@ -172,9 +172,9 @@ class TicketTextParserTest {
                 """
                 S. E LoTERIAS Y APUESTAS DEL ESTADO 102/26
                 82913
-                sETESE/s/JETe/dHg 143
+                oCHsDO/s/NUEsE/uNTe 143
                 TÍA BACIONAL SERIE
-                3:
+                5:
                 22 de diciembre de 2026 FRACCIÓN
                 ELLPRESIDENTE, 4
                 PRECIO
@@ -183,7 +183,7 @@ class TicketTextParserTest {
                 del Triptico realizado por
                 las Medias Figuras. M RCM-FNNT
                 oel Museo Nacional
-                5102603 143>0829132 183
+                5102605 143>0829137 465
                 """,
             )
 
@@ -207,14 +207,14 @@ class TicketTextParserTest {
                 LOTERIA NACIONAL
                 C D SORTEO EXTRAORDINARI0 DE NAVIDAD
                 311 85
-                COLEGO DE EJEMPLO
+                ESCUEA DE EJEMPLO
                 TRES UNO UNO OCHO CINCO
                 El portador de la presente participación juega
                 DOS Euros con CINCUENTA Centimos en el número arriba indicado
                 para el sorteo que se celebrarå el 22 de Diciembre de 2026
                 Depositario:
                 EI Club
-                Club Deportivo Colegio De Ejenplo N° Participación
+                Club Deportivo Escuela De Ejenplo N° Participación
                 La Ejemplia 03027
                 DONATIVO: 0,50 € TOTAL: 3,00 €
                 "Los premios por décimo cuye cuantia sea superior a la que marque en cada momento la legsacon vgente, estaran sujetos a la retencon egal apicadle, en orooorcón al velor nominal de estas paticpacones
