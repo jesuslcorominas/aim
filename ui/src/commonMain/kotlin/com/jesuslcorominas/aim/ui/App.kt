@@ -18,9 +18,13 @@ import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.DeleteTicketDialog
 import com.jesuslcorominas.aim.ui.tickets.HistoryScreen
 import com.jesuslcorominas.aim.ui.tickets.MainPrizesScreen
+import com.jesuslcorominas.aim.ui.tickets.PhotoViewer
+import com.jesuslcorominas.aim.ui.tickets.RemovePhotoDialog
+import com.jesuslcorominas.aim.ui.tickets.TicketBackActions
 import com.jesuslcorominas.aim.ui.tickets.TicketFormSheet
 import com.jesuslcorominas.aim.ui.tickets.TicketsScreen
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
+import com.jesuslcorominas.aim.ui.tickets.rememberPhotoPicker
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Root of the app, shared by Android and iOS. Koin must be started before. */
@@ -32,6 +36,33 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         onPauseOrDispose { viewModel.onPause() }
     }
     val scanner = rememberTicketScanner(viewModel::onScanEvent)
+    // The number the camera or the gallery is choosing a photo for. Saved: Android may kill the app while
+    // the camera is open, and the photo must still go to its number when it comes back.
+    var photoTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker =
+        rememberPhotoPicker(
+            onPicked = { source ->
+                viewModel.onPhotoPicked(photoTarget, source)
+                photoTarget = null
+            },
+            onCancelled = { photoTarget = null },
+        )
+    val back =
+        TicketBackActions(
+            canTakePhoto = picker.canTakePhoto,
+            canPickImage = picker.canPickImage,
+            onPhotoClick = viewModel::onPhotoClick,
+            onTakePhoto = {
+                photoTarget = it
+                picker.takePhoto()
+            },
+            onPickImage = {
+                photoTarget = it
+                picker.pickImage()
+            },
+            onRemovePhoto = viewModel::onRemovePhotoClick,
+            onNotes = viewModel::onNotesClick,
+        )
     var choosingSource by remember { mutableStateOf(false) }
     var showingHistory by rememberSaveable { mutableStateOf(false) }
     var showingMainPrizes by rememberSaveable { mutableStateOf(false) }
@@ -42,6 +73,10 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         }
         state.mainPrizes?.takeIf { showingMainPrizes }?.let { prizes ->
             MainPrizesScreen(prizes, onBack = { showingMainPrizes = false })
+            return@AimTheme
+        }
+        state.viewingPhoto?.let {
+            PhotoViewer(it, viewModel::onPhotoViewerClose)
             return@AimTheme
         }
         TicketsScreen(
@@ -65,6 +100,8 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             onSortChange = viewModel::onSortChange,
             onHistory = { showingHistory = true },
             onMainPrizes = { showingMainPrizes = true },
+            onFlip = viewModel::onFlip,
+            back = back,
         )
         state.form?.let { form ->
             TicketFormSheet(
@@ -77,6 +114,9 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
         }
         state.pendingDelete?.let { number ->
             DeleteTicketDialog(number, viewModel::onDeleteConfirm, viewModel::onDeleteDismiss)
+        }
+        state.pendingPhotoRemoval?.let { number ->
+            RemovePhotoDialog(number, viewModel::onRemovePhotoConfirm, viewModel::onRemovePhotoDismiss)
         }
         if (choosingSource) {
             AddSourceSheet(

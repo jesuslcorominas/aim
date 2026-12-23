@@ -4,6 +4,7 @@ import com.jesuslcorominas.aim.core.usecase.AddTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
 import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
+import com.jesuslcorominas.aim.core.usecase.SetTicketPhotoUseCase
 import com.jesuslcorominas.aim.data.DataFactory
 import com.jesuslcorominas.aim.ui.tickets.AddSourceStore
 import com.jesuslcorominas.aim.ui.tickets.TicketSortStore
@@ -14,7 +15,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-/** Common bindings. The platform module provides `Settings` and `PrizeNotifier`. */
+/** Common bindings. The platform module provides `Settings`, `PrizeNotifier` and `TicketPhotoStore`. */
 val commonModule =
     module {
         single { DataFactory.ticketRepository(get()) }
@@ -22,11 +23,12 @@ val commonModule =
         factory { AddTicketUseCase(get()) }
         factory { EditTicketUseCase(get()) }
         factory { DeleteTicketUseCase(get()) }
+        factory { SetTicketPhotoUseCase(get()) }
         // Single: its lock keeps the foreground loop and the background job from checking at once.
         single { CheckTicketsUseCase(get(), get(), get()) }
         single { AddSourceStore(get()) }
         single { TicketSortStore(get()) }
-        viewModel { TicketsViewModel(get(), get(), get(), get(), get(), get(), get()) }
+        viewModel { TicketsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     }
 
 fun initKoin(

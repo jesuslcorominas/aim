@@ -12,13 +12,16 @@ import com.jesuslcorominas.aim.core.usecase.AddTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
 import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
+import com.jesuslcorominas.aim.core.usecase.SetTicketPhotoUseCase
 import com.jesuslcorominas.aim.ui.scan.ScanEvent
 import com.jesuslcorominas.aim.ui.scan.ScanRow
 import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.AddSourceStore
 import com.jesuslcorominas.aim.ui.tickets.TicketForm
+import com.jesuslcorominas.aim.ui.tickets.TicketPhotoStore
 import com.jesuslcorominas.aim.ui.tickets.TicketSort
 import com.jesuslcorominas.aim.ui.tickets.TicketSortStore
+import com.jesuslcorominas.aim.ui.tickets.TicketsUiMapper
 import com.jesuslcorominas.aim.ui.tickets.TicketsViewModel
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
@@ -80,8 +83,24 @@ class TicketsViewModelTest {
             override fun now() = Instant.parse("2026-12-22T10:00:00Z")
         }
 
+    /** Photos in memory: [import] keeps a copy named after its source. */
+    private class Photos : TicketPhotoStore {
+        val files = mutableSetOf<String>()
+        var unreadable = setOf<String>()
+
+        override suspend fun import(source: String): String? =
+            if (source in unreadable) null else "copy-of-$source".also { files += it }
+
+        override fun exists(name: String) = name in files
+
+        override suspend fun retainOnly(names: Set<String>) {
+            files.retainAll(names)
+        }
+    }
+
     private lateinit var repo: Repo
     private lateinit var lottery: Lottery
+    private lateinit var photos: Photos
     private val notified = mutableListOf<PrizeNotification>()
 
     @BeforeTest
@@ -100,6 +119,7 @@ class TicketsViewModelTest {
     ): TicketsViewModel {
         repo = Repo(initial)
         lottery = Lottery()
+        photos = Photos().apply { files += initial.tickets.mapNotNull { it.photo } + "orphan.jpg" }
         val check = CheckTicketsUseCase(repo, lottery, { notified += it }, clock)
         return TicketsViewModel(
             repo,
@@ -109,6 +129,8 @@ class TicketsViewModelTest {
             check,
             AddSourceStore(settings),
             TicketSortStore(settings),
+            SetTicketPhotoUseCase(repo, clock),
+            photos,
             clock,
         )
     }
@@ -388,5 +410,197 @@ class TicketsViewModelTest {
             vm.onScanConfirm(listOf(ScanRow("22222", "20")))
             advanceUntilIdle()
             assertEquals(3, lottery.calls)
+        }
+
+    @Test
+    fun onlyOneTicketIsTurnedAndDeletingItTurnsNone() =
+        runTest(dispatcher) {
+            val vm = viewModel(AppState(listOf(Ticket("07834", 2_000), Ticket("11111", 2_000))))
+            vm.onFlip("07834")
+            runCurrent()
+            assertEquals("07834", vm.state.value.flippedNumber)
+            vm.onFlip("11111")
+            runCurrent()
+            assertEquals("11111", vm.state.value.flippedNumber)
+            vm.onFlip("11111")
+            runCurrent()
+            assertNull(vm.state.value.flippedNumber)
+
+            vm.onFlip("07834")
+            vm.onDeleteClick("07834")
+            vm.onDeleteConfirm()
+            advanceUntilIdle()
+            assertNull(vm.state.value.flippedNumber)
+        }
+
+    @Test
+    fun notesAreAddedAndEditedInTheFormAndOpenedFromTheBack() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.onAddClick()
+            vm.onFormChange("07834", "20", "A medias con Ana")
+            vm.onFormSave()
+            advanceUntilIdle()
+            assertEquals(
+                "A medias con Ana",
+                repo.state.value.tickets
+                    .single()
+                    .notes,
+            )
+
+            vm.onNotesClick("07834")
+            runCurrent()
+            assertEquals(TicketForm("07834", "07834", "20", notes = "A medias con Ana"), vm.state.value.form)
+            vm.onFormChange("07834", "20", "x".repeat(600))
+            runCurrent()
+            assertEquals(
+                500,
+                vm.state.value.form
+                    ?.notes
+                    ?.length,
+            )
+            vm.onFormChange("07834", "20", "Bar de Pepe")
+            vm.onFormSave()
+            advanceUntilIdle()
+            assertEquals(
+                "Bar de Pepe",
+                repo.state.value.tickets
+                    .single()
+                    .notes,
+            )
+            assertEquals(
+                "Bar de Pepe",
+                vm.state.value.items
+                    .single()
+                    .notes,
+            )
+        }
+
+    @Test
+    fun aScannedPhotoIsSharedByItsNumbersAndDiscardingTheReviewDeletesIt() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            advanceUntilIdle()
+            assertEquals(emptySet(), photos.files)
+
+            vm.onScanEvent(ScanEvent.Text(listOf("NÚMEROS 12345 - 67890", "JUEGA 2 € EN CADA NÚMERO"), "uri-1"))
+            advanceUntilIdle()
+            val review = assertNotNull(vm.state.value.scanReview)
+            assertEquals("copy-of-uri-1", review.photo)
+            vm.onScanConfirm(review.rows)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("copy-of-uri-1", "copy-of-uri-1"),
+                repo.state.value.tickets
+                    .map { it.photo },
+            )
+            assertEquals(setOf("copy-of-uri-1"), photos.files)
+
+            vm.onScanEvent(ScanEvent.Text(listOf("nada legible"), "uri-2"))
+            advanceUntilIdle()
+            assertEquals(setOf("copy-of-uri-1", "copy-of-uri-2"), photos.files)
+            vm.onScanDismiss()
+            advanceUntilIdle()
+            assertEquals(setOf("copy-of-uri-1"), photos.files)
+        }
+
+    @Test
+    fun aSharedPhotoLastsUntilItsLastNumberIsDeleted() =
+        runTest(dispatcher) {
+            val vm =
+                viewModel(
+                    AppState(listOf(Ticket("12345", 200, photo = "a.jpg"), Ticket("67890", 200, photo = "a.jpg"))),
+                )
+            advanceUntilIdle()
+            // Cleaning up on start: nothing used the orphan.
+            assertEquals(setOf("a.jpg"), photos.files)
+            vm.onDeleteClick("12345")
+            vm.onDeleteConfirm()
+            advanceUntilIdle()
+            assertEquals(setOf("a.jpg"), photos.files)
+            vm.onDeleteClick("67890")
+            vm.onDeleteConfirm()
+            advanceUntilIdle()
+            assertEquals(emptySet(), photos.files)
+        }
+
+    @Test
+    fun aPhotoIsTakenForANumberAndReplacesTheOldOne() =
+        runTest(dispatcher) {
+            val vm = viewModel(AppState(listOf(Ticket("07834", 2_000, photo = "old.jpg"), Ticket("11111", 2_000))))
+            // The number for the photo was lost (the app died while the camera was open): it says so.
+            vm.onPhotoPicked(null, "lost")
+            advanceUntilIdle()
+            assertNull(
+                repo.state.value.tickets[1]
+                    .photo,
+            )
+            assertEquals(TicketsUiMapper.PHOTO_NOT_SAVED, vm.state.value.message)
+            assertEquals(setOf("old.jpg"), photos.files)
+            vm.onMessageShown()
+
+            vm.onPhotoPicked("07834", "uri-3")
+            advanceUntilIdle()
+            assertEquals(
+                "copy-of-uri-3",
+                repo.state.value.tickets[0]
+                    .photo,
+            )
+            assertEquals(setOf("copy-of-uri-3"), photos.files)
+
+            photos.unreadable = setOf("bad")
+            vm.onPhotoPicked("11111", "bad")
+            advanceUntilIdle()
+            assertNull(
+                repo.state.value.tickets[1]
+                    .photo,
+            )
+            assertEquals(TicketsUiMapper.PHOTO_NOT_SAVED, vm.state.value.message)
+        }
+
+    @Test
+    fun removingAPhotoAsksFirst() =
+        runTest(dispatcher) {
+            val vm = viewModel(AppState(listOf(Ticket("07834", 2_000, photo = "a.jpg"))))
+            vm.onRemovePhotoClick("07834")
+            runCurrent()
+            assertEquals("07834", vm.state.value.pendingPhotoRemoval)
+            vm.onRemovePhotoDismiss()
+            advanceUntilIdle()
+            assertEquals(
+                "a.jpg",
+                repo.state.value.tickets
+                    .single()
+                    .photo,
+            )
+
+            vm.onRemovePhotoClick("07834")
+            vm.onRemovePhotoConfirm()
+            advanceUntilIdle()
+            assertNull(
+                repo.state.value.tickets
+                    .single()
+                    .photo,
+            )
+            assertNull(vm.state.value.pendingPhotoRemoval)
+            assertEquals(emptySet(), photos.files)
+        }
+
+    @Test
+    fun aPhotoThatIsNotThereShowsAsNone() =
+        runTest(dispatcher) {
+            val vm = viewModel(AppState(listOf(Ticket("07834", 2_000, photo = "a.jpg"))))
+            photos.files.clear()
+            vm.onPhotoClick("whatever")
+            runCurrent()
+            assertNull(
+                vm.state.value.items
+                    .single()
+                    .photo,
+            )
+            assertEquals("whatever", vm.state.value.viewingPhoto)
+            vm.onPhotoViewerClose()
+            runCurrent()
+            assertNull(vm.state.value.viewingPhoto)
         }
 }

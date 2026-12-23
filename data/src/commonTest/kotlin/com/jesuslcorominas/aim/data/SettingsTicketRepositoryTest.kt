@@ -108,6 +108,51 @@ class SettingsTicketRepositoryTest {
         }
 
     @Test
+    fun readsWhatTheAppStoredWithTheHistoryAndBeforePhotosAndNotes() =
+        runTest {
+            val stored =
+                """{"tickets":[""" +
+                    """{"number":"07834","amountCents":2000,"prizePerDecimoCents":2000,"notifiedPrizeCents":2000},""" +
+                    """{"number":"00001","amountCents":500}],""" +
+                    """"drawStatus":"OFFICIAL","lastCheckEpochMillis":1829480400000,"drawYear":2027,""" +
+                    """"history":[{"year":2026,"tickets":[{"number":"07834","amountCents":2000,""" +
+                    """"prizePerDecimoCents":0}],"drawStatus":"OFFICIAL"}]}"""
+            val settings = MapSettings("aim.state" to stored)
+            val repository = SettingsTicketRepository(settings)
+            assertEquals(
+                AppState(
+                    tickets =
+                        listOf(
+                            Ticket("07834", 2_000, 2_000, 2_000, photo = null, notes = ""),
+                            Ticket("00001", 500),
+                        ),
+                    drawStatus = DrawStatus.OFFICIAL,
+                    lastCheckEpochMillis = 1_829_480_400_000,
+                    drawYear = 2027,
+                    history = listOf(PastDraw(2026, listOf(Ticket("07834", 2_000, 0)), DrawStatus.OFFICIAL)),
+                ),
+                repository.current(),
+            )
+            // Without photo nor notes the document stays as it was.
+            repository.update { it }
+            assertEquals(stored, settings.getString("aim.state", ""))
+        }
+
+    @Test
+    fun persistsPhotosAndNotes() =
+        runTest {
+            val settings = MapSettings()
+            val tickets =
+                listOf(
+                    Ticket("07834", 2_000, photo = "4b1c.jpg", notes = "A medias con Ana: \"la del bar\"\nPagado ✓"),
+                    Ticket("00001", 500, photo = "4b1c.jpg"),
+                    Ticket("11111", 2_000, notes = "Lotería de Navidad, ñ y tildes"),
+                )
+            SettingsTicketRepository(settings).update { it.copy(tickets = tickets) }
+            assertEquals(tickets, SettingsTicketRepository(settings).current().tickets)
+        }
+
+    @Test
     fun updatesStartFromWhatIsStored() =
         runTest {
             val settings = MapSettings()

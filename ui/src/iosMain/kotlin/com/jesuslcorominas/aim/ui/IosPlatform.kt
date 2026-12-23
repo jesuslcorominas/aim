@@ -7,6 +7,8 @@ import com.jesuslcorominas.aim.core.repository.TicketRepository
 import com.jesuslcorominas.aim.core.usecase.CheckTicketsUseCase
 import com.jesuslcorominas.aim.core.usecase.DrawCalendar
 import com.jesuslcorominas.aim.ui.di.initKoin
+import com.jesuslcorominas.aim.ui.tickets.NoTicketPhotoStore
+import com.jesuslcorominas.aim.ui.tickets.TicketPhotoStore
 import com.russhwolf.settings.NSUserDefaultsSettings
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.MainScope
@@ -49,6 +51,7 @@ private val iosModule =
     module {
         single<Settings> { NSUserDefaultsSettings(NSUserDefaults.standardUserDefaults) }
         single<PrizeNotifier> { IosNotifier() }
+        single<TicketPhotoStore> { NoTicketPhotoStore }
     }
 
 /** Entry points called from Swift (iosApp). */

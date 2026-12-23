@@ -21,7 +21,9 @@ te avisa con una notificación cuando alguno tiene premio.
   cambia el importe. En Android sigue el sorteo con la app cerrada; en iOS, solo con la app abierta
   o cuando el sistema le deja ejecutarse ([segundo plano](docs/segundo-plano.md)).
 - La lista muestra cada número con lo jugado y su premio, con los totales jugado y ganado, y permite
-  editar y eliminar. Se puede ordenar por número, por cantidad jugada o por premio (el orden por
+  editar y eliminar. Un toque gira el número y enseña su foto (la del escaneo, o una que hagas o elijas
+  después, a pantalla completa con otro toque) y sus notas; todo se queda en el móvil y las fotos no
+  entran en la copia de seguridad. Se puede ordenar por número, por cantidad jugada o por premio (el orden por
   defecto, con los pendientes de comprobar al final); la elección se guarda en el móvil.
 - Muestra en una pantalla propia, abierta con el trofeo de la cabecera, los números del Gordo, el
   segundo, el tercero, los dos cuartos y los ocho quintos con su importe por décimo, «Pendiente» los

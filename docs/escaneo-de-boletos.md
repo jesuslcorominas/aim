@@ -6,6 +6,9 @@ opción de foto solo sale si el móvil tiene cámara. Con la casilla «Usar siem
 elección queda guardada en el móvil y el botón va directo a ella («AÑADIR CON FOTO», «AÑADIR DE
 GALERÍA» o «AÑADIR A MANO»); una pulsación larga en el botón la olvida. La lectura se hace **en el móvil**, sin red: la foto no sale de él.
 
+En Android, al leer la foto se guarda una copia reducida que se asocia a los números que confirmes
+(todos comparten la misma); si descartas la revisión, se borra. Ver [arquitectura](arquitectura.md).
+
 ## Cómo funciona
 
 1. **Foto**: con la cámara o desde la galería.

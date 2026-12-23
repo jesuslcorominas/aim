@@ -8,8 +8,10 @@ import com.jesuslcorominas.aim.core.repository.TicketRepository
 import com.jesuslcorominas.aim.core.usecase.AddTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.DeleteTicketUseCase
 import com.jesuslcorominas.aim.core.usecase.EditTicketUseCase
+import com.jesuslcorominas.aim.core.usecase.SetTicketPhotoUseCase
 import com.jesuslcorominas.aim.core.usecase.TicketError
 import com.jesuslcorominas.aim.core.usecase.TicketResult
+import com.jesuslcorominas.aim.core.util.TicketNotes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,6 +100,134 @@ class TicketUseCasesTest {
             assertEquals(TicketError.NOT_FOUND, edit("22222", "33333", 2_000))
             assertEquals(TicketError.INVALID_NUMBER, edit("07834", "1", 2_000))
             assertEquals(TicketError.INVALID_AMOUNT, edit("07834", "07834", -1))
+        }
+
+    @Test
+    fun addsANumberWithItsPhotoAndNotes() =
+        runTest {
+            val repo = FakeTicketRepository()
+            assertNull(AddTicketUseCase(repo, clock)("07834", 2_000, photo = "a.jpg", notes = "  A medias con Ana \n"))
+            assertEquals(
+                listOf(Ticket("07834", 2_000, photo = "a.jpg", notes = "A medias con Ana")),
+                repo.current().tickets,
+            )
+            assertNull(AddTicketUseCase(repo, clock)("11111", 2_000))
+            assertEquals(Ticket("11111", 2_000, photo = null, notes = ""), repo.current().tickets.last())
+        }
+
+    @Test
+    fun addingAnExistingNumberKeepsItsNotesAndTakesThePhotoOnlyIfItHadNone() =
+        runTest {
+            val repo =
+                FakeTicketRepository(
+                    AppState(
+                        listOf(
+                            Ticket("07834", 2_000, notes = "Lotería del bar"),
+                            Ticket("11111", 2_000, photo = "old.jpg"),
+                        ),
+                    ),
+                )
+            val add = AddTicketUseCase(repo, clock)
+            assertNull(add("07834", 2_000, photo = "new.jpg", notes = "Otra"))
+            assertNull(add("11111", 2_000, photo = "new.jpg"))
+            assertEquals(
+                listOf(
+                    Ticket("07834", 4_000, photo = "new.jpg", notes = "Lotería del bar"),
+                    Ticket("11111", 4_000, photo = "old.jpg"),
+                ),
+                repo.current().tickets,
+            )
+        }
+
+    @Test
+    fun editingKeepsThePhotoAndChangesTheNotes() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000, 100_000, 100_000, "a.jpg", "Bar"))))
+            val edit = EditTicketUseCase(repo, clock)
+            assertNull(edit("07834", "07834", 1_000, notes = " Bar de Pepe "))
+            assertEquals(
+                Ticket("07834", 1_000, 100_000, 100_000, "a.jpg", "Bar de Pepe"),
+                repo.current().tickets.single(),
+            )
+            assertNull(edit("07834", "07834", 1_000))
+            assertEquals(
+                "Bar de Pepe",
+                repo
+                    .current()
+                    .tickets
+                    .single()
+                    .notes,
+            )
+        }
+
+    @Test
+    fun editingTheNumberKeepsThePhotoAndTheNotes() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000, 100_000, 100_000, "a.jpg", "Bar"))))
+            assertNull(EditTicketUseCase(repo, clock)("07834", "11111", 2_000, notes = "Bar"))
+            assertEquals(Ticket("11111", 2_000, photo = "a.jpg", notes = "Bar"), repo.current().tickets.single())
+        }
+
+    @Test
+    fun notesUpTo500CharactersAreSavedAndLongerOnesAreRejected() =
+        runTest {
+            val repo = FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000, notes = "Bar"))))
+            val longest = "a".repeat(TicketNotes.MAX_LENGTH)
+            assertEquals(
+                TicketError.NOTES_TOO_LONG,
+                AddTicketUseCase(repo, clock)("11111", 2_000, notes = longest + "b"),
+            )
+            assertEquals(
+                TicketError.NOTES_TOO_LONG,
+                EditTicketUseCase(repo, clock)(
+                    "07834",
+                    "07834",
+                    2_000,
+                    longest + "b",
+                ),
+            )
+            assertEquals(listOf(Ticket("07834", 2_000, notes = "Bar")), repo.current().tickets)
+            assertNull(AddTicketUseCase(repo, clock)("11111", 2_000, notes = " $longest "))
+            assertEquals(
+                longest,
+                repo
+                    .current()
+                    .tickets
+                    .last()
+                    .notes,
+            )
+        }
+
+    @Test
+    fun clippingTheNotesNeverSplitsAnEmoji() {
+        val max = TicketNotes.MAX_LENGTH
+        assertEquals("Bar 🍀", TicketNotes.clip("Bar 🍀"))
+        // The clover takes two chars: at the limit it does not fit whole, so it goes out whole.
+        assertEquals("a".repeat(max - 1), TicketNotes.clip("a".repeat(max - 1) + "🍀"))
+        assertEquals("a".repeat(max - 2) + "🍀", TicketNotes.clip("a".repeat(max - 2) + "🍀b"))
+        assertEquals("a".repeat(max), TicketNotes.clip("a".repeat(max + 10)))
+    }
+
+    @Test
+    fun setsAndRemovesThePhotoOfANumber() =
+        runTest {
+            val repo =
+                FakeTicketRepository(AppState(listOf(Ticket("07834", 2_000, notes = "Bar"), Ticket("11111", 2_000))))
+            val setPhoto = SetTicketPhotoUseCase(repo, clock)
+            assertNull(setPhoto("07834", "a.jpg"))
+            assertEquals(
+                listOf(Ticket("07834", 2_000, photo = "a.jpg", notes = "Bar"), Ticket("11111", 2_000)),
+                repo.current().tickets,
+            )
+            assertNull(setPhoto("07834", null))
+            assertNull(
+                repo
+                    .current()
+                    .tickets
+                    .first()
+                    .photo,
+            )
+            assertEquals(TicketError.NOT_FOUND, setPhoto("22222", "b.jpg"))
         }
 
     @Test
