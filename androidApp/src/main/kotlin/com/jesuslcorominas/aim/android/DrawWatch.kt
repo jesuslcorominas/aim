@@ -139,10 +139,13 @@ object DrawWatch : KoinComponent {
             false
         }
 
-    /** Arms the start of the service at 9:00 on the 22nd. Nothing to do once the draw has begun. */
-    fun scheduleStart(context: Context) {
+    /**
+     * Arms the start of the service at 9:00 on the 22nd. Returns false, arming nothing, once the draw
+     * has begun.
+     */
+    fun scheduleStart(context: Context): Boolean {
         val now = System.currentTimeMillis()
-        val start = DrawCalendar.upcomingDrawStart(now) ?: return
+        val start = DrawCalendar.upcomingDrawStart(now) ?: return false
         val alarms = context.getSystemService(AlarmManager::class.java)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, start, alarmIntent(context))
@@ -160,6 +163,7 @@ object DrawWatch : KoinComponent {
                 .setInitialDelay(start - now, TimeUnit.MILLISECONDS)
                 .build()
         WorkManager.getInstance(context).enqueueUniqueWork(START_WORK, ExistingWorkPolicy.REPLACE, work)
+        return true
     }
 
     /** At 9:00, from the background: starts the service or, if Android refuses, asks the user to open the app. */
@@ -329,10 +333,8 @@ class DrawStartReceiver :
         context: Context,
         intent: Intent,
     ) {
-        if (DrawCalendar.upcomingDrawStart(System.currentTimeMillis()) != null) {
-            DrawWatch.scheduleStart(context)
-            return
-        }
+        // Before 9:00 it is armed again, closer; one reading of the clock decides both cases.
+        if (DrawWatch.scheduleStart(context)) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
