@@ -42,7 +42,8 @@ class MirrorMainPrizesTest {
         runTest {
             val (lastYear, _) = mockClient("Resumen" to ok(FINISHED_2026))
             assertNull(MirrorSource(lastYear).mainPrizes(2027))
-            val (inactive, _) = mockClient("Resumen" to ok("""{"error":1}"""))
+            val flagged = FINISHED_2026.replace("\"error\": 0", "\"error\": 1")
+            val (inactive, _) = mockClient("Resumen" to ok(flagged))
             assertNull(MirrorSource(inactive).mainPrizes(2026))
         }
 
@@ -101,7 +102,7 @@ class MirrorMainPrizesTest {
             }
             """.trimIndent()
 
-        /** Real answer of 22-12-2026 at about 10:37, during the draw (the extract kept in issue #35). */
+        /** Real answer of 22-12-2026 at about 10:37, during the draw, trimmed. */
         val IN_PROGRESS_2026 =
             """
             {

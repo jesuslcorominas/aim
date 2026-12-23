@@ -25,7 +25,6 @@ data class MainPrizes(
         require(numbers.size == COUNT) { "Expected $COUNT main prizes, got ${numbers.size}" }
     }
 
-    /** Whether every main prize has been drawn. */
     val isComplete: Boolean get() = numbers.all { it != null }
 
     /**
