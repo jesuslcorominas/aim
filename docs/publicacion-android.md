@@ -35,7 +35,8 @@ de llamar a Play. Para ampliar después un despliegue gradual, se hace en Play C
 ### Si algo falla
 
 - Falta un secreto: el run termina en rojo con el nombre del secreto y no publica nada.
-- La promoción no encuentra el `versionCode` en beta: falla sin tocar producción ni crear la GitHub
+- El último commit fusionado no tiene un run de Publish Android que subiera su bundle, o la promoción
+  no encuentra el `versionCode` en beta: falla sin tocar producción ni crear la GitHub
   Release. La PR de sync `main → develop` se abre igualmente. Se puede promocionar a mano desde Play
   Console y crear la release desde GitHub.
 
@@ -76,9 +77,9 @@ GitHub → repo → Settings → Secrets and variables → Actions → New repos
 6. `BOTOMINAS_TOKEN`: el token de botominas, que ya usan otros workflows. `publish-android.yml` lo usa
    para empujar el commit del `versionCode`.
 
-Sin `KEYSTORE_BASE64` o sin `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `publish-android.yml` y la promoción
-terminan en error y no publican nada. Sin `BOTOMINAS_TOKEN` solo falla el caso en que hay que subir el
-`versionCode`.
+Sin `KEYSTORE_BASE64` o sin `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `publish-android.yml` termina en error y
+no publica nada; la promoción solo necesita `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`. Sin `BOTOMINAS_TOKEN`
+solo falla el caso en que hay que subir el `versionCode`.
 
 ## Cada release
 
@@ -87,7 +88,9 @@ terminan en error y no publican nada. Sin `BOTOMINAS_TOKEN` solo falla el caso e
    tocarlo: si está ocupado en Play, botominas lo sube.
 2. Empujar la rama. `create-release-pr.yml` abre la PR a `main` y `publish-android.yml` sube la build a
    beta. Cada push posterior sube una build nueva.
-3. Probar la build de beta. Cuando esté bien, fusionar la PR: la build pasa a producción.
+3. Probar la build de beta. Cuando esté bien, y con el run de Publish Android del último commit ya en
+   verde, fusionar la PR: la build pasa a producción. Si se fusiona antes de que ese run suba el bundle,
+   la promoción falla a propósito, para no llevar a producción la build de un commit anterior.
 
 ## Ficha de Play
 

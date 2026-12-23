@@ -125,8 +125,9 @@ La versión de la app está en `gradle.properties` (`app.versionName`, `app.vers
 - `create-release-pr.yml` (push a `release/**`): abre la PR de la release contra `main`.
 - `release.yml` (PRs a `main`): `Tests & Lint`.
 - `publish-android.yml` (push a `release/**`): bundle firmado y subida a la pista beta (prueba
-  abierta) de Google Play. Si el `versionCode` ya está en Play, botominas lo sube en la rama release
-  y el run siguiente es el que sube ([publicación](docs/publicacion-android.md)).
+  abierta) de Google Play; la prueba abierta se crea una vez en Play Console. Si el `versionCode` ya
+  está en Play, botominas lo sube en la rama release y el run siguiente es el que sube
+  ([publicación](docs/publicacion-android.md)).
 - `post-release.yml` (merge en `main`): si la PR viene de `release/*`, promociona a producción el
   `versionCode` que ya está en beta, sin recompilar, y crea la release de GitHub solo si la
   promoción sale bien. Siempre abre la PR que sincroniza `main` con `develop`.
