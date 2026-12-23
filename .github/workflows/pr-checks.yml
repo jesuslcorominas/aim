@@ -379,6 +379,11 @@ jobs:
       - name: Test the PR-Agent verdict
         run: bash .github/scripts/pr-agent-verdict-test.sh
 
+      # play-release.sh only runs from release branches and main (publish-android.yml and
+      # post-release.yml): its table test runs here so a change to it is checked before it lands.
+      - name: Test the Play release script
+        run: bash .github/scripts/play-release-test.sh
+
       - name: Check required jobs
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
