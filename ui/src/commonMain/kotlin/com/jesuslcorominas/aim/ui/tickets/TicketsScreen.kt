@@ -70,6 +70,8 @@ fun TicketsScreen(
     onSortChange: (TicketSort) -> Unit,
     onHistory: () -> Unit,
     onMainPrizes: () -> Unit,
+    onFlip: (String) -> Unit,
+    back: TicketBackActions,
 ) {
     Scaffold(
         containerColor = AimColors.Background,
@@ -98,7 +100,14 @@ fun TicketsScreen(
                         }
                     }
                     items(state.items, key = { it.number }) { item ->
-                        TicketRow(item, onEdit = { onEdit(item.number) }, onDelete = { onDelete(item.number) })
+                        TicketRow(
+                            item,
+                            flipped = state.flippedNumber == item.number,
+                            onFlip = { onFlip(item.number) },
+                            onEdit = { onEdit(item.number) },
+                            onDelete = { onDelete(item.number) },
+                            back = back,
+                        )
                     }
                     item { Disclaimer(Modifier.padding(top = 8.dp)) }
                 }
@@ -282,15 +291,25 @@ internal fun Total(
 @Composable
 private fun TicketRow(
     item: TicketItem,
+    flipped: Boolean,
+    onFlip: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    back: TicketBackActions,
 ) {
-    TicketCard(item) {
-        IconButton(onClick = onEdit) {
-            Icon(AimIcons.Edit, contentDescription = "Editar ${item.number}", tint = AimColors.TextMuted)
-        }
-        IconButton(onClick = onDelete) {
-            Icon(AimIcons.Delete, contentDescription = "Eliminar ${item.number}", tint = AimColors.Danger)
+    FlippableTicket(item, flipped, onFlip, back) { modifier ->
+        TicketCard(
+            item,
+            modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClickLabel = "Ver foto y notas", role = Role.Button, onClick = onFlip),
+        ) {
+            IconButton(onClick = onEdit) {
+                Icon(AimIcons.Edit, contentDescription = "Editar ${item.number}", tint = AimColors.TextMuted)
+            }
+            IconButton(onClick = onDelete) {
+                Icon(AimIcons.Delete, contentDescription = "Eliminar ${item.number}", tint = AimColors.Danger)
+            }
         }
     }
 }
@@ -299,12 +318,14 @@ private fun TicketRow(
 @Composable
 internal fun TicketCard(
     item: TicketItem,
+    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, AimColors.Border),
+        modifier = modifier,
     ) {
         Row(
             Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),

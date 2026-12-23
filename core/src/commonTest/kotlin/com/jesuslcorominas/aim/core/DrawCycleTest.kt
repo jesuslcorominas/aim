@@ -42,6 +42,21 @@ class DrawCycleTest {
     }
 
     @Test
+    fun aNewDrawKeepsTheNotesForgetsThePhotosAndArchivesNeither() {
+        val withPhotoAndNotes =
+            after2026.copy(
+                tickets =
+                    listOf(
+                        Ticket("90000", 2_000, 2_000, 2_000, photo = "a.jpg", notes = "A medias con Ana"),
+                        Ticket("00500", 500, 0, photo = "a.jpg"),
+                    ),
+            )
+        val in2027 = withPhotoAndNotes.forDrawAt(millis("2027-12-22T08:00:00Z"))
+        assertEquals(listOf(Ticket("90000", 2_000, notes = "A medias con Ana"), Ticket("00500", 500)), in2027.tickets)
+        assertEquals(listOf(archived2026), in2027.history)
+    }
+
+    @Test
     fun theMainPrizesOfTheOldDrawAreDroppedAndNotArchived() {
         val withMainPrizes = after2026.copy(drawYear = 2026, mainPrizes = MainPrizes(2026, List(13) { "00001" }))
         assertEquals(clean2027, withMainPrizes.forDrawAt(millis("2027-12-22T08:00:00Z")))

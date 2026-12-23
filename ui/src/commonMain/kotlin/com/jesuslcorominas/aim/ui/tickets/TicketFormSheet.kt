@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,10 +40,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jesuslcorominas.aim.core.util.TicketNotes
 import com.jesuslcorominas.aim.ui.theme.AimColors
 import com.jesuslcorominas.aim.ui.theme.NumberFamily
 
@@ -52,7 +56,7 @@ private val PRESETS = listOf("5" to "5 €", "10" to "10 €", "20" to "20 € �
 fun TicketFormSheet(
     form: TicketForm,
     played: Map<String, Long>,
-    onChange: (number: String, amount: String) -> Unit,
+    onChange: (number: String, amount: String, notes: String) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -60,14 +64,17 @@ fun TicketFormSheet(
     // arrives a frame late and makes the cursor jump on iOS.
     var number by remember { mutableStateOf(form.number) }
     var amount by remember { mutableStateOf(form.amount) }
+    var notes by remember { mutableStateOf(form.notes) }
 
     fun update(
         newNumber: String,
         newAmount: String,
+        newNotes: String = notes,
     ) {
         number = newNumber.filter(Char::isDigit).take(5)
         amount = newAmount
-        onChange(number, amount)
+        notes = TicketNotes.clip(newNotes)
+        onChange(number, amount, notes)
     }
     // Opened to type a number: the keyboard comes up on the number straight away.
     val numberFocus = remember { FocusRequester() }
@@ -85,6 +92,8 @@ fun TicketFormSheet(
     ) {
         Column(
             Modifier
+                // With the notes the sheet may not fit above the keyboard: it scrolls.
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
@@ -141,6 +150,23 @@ fun TicketFormSheet(
                     )
                 }
             }
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { update(number, amount, it) },
+                label = { Text("Notas") },
+                placeholder = { Text("Con quién lo compartes, dónde lo compraste…") },
+                supportingText = {
+                    Text(
+                        "${notes.length}/${TicketNotes.MAX_LENGTH}",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End,
+                    )
+                },
+                minLines = 2,
+                maxLines = 5,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
             form.error?.let { Text(it, color = AimColors.Danger, fontSize = 14.sp) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
@@ -202,6 +228,25 @@ fun DeleteTicketDialog(
         confirmButton = {
             Button(onClick = onConfirm, colors = ButtonDefaults.buttonColors(containerColor = AimColors.Danger)) {
                 Text("Eliminar")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
+
+@Composable
+fun RemovePhotoDialog(
+    number: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(TicketsUiMapper.removePhotoTitle(number)) },
+        text = { Text("El número y sus notas se quedan. La foto se borra del móvil.") },
+        confirmButton = {
+            Button(onClick = onConfirm, colors = ButtonDefaults.buttonColors(containerColor = AimColors.Danger)) {
+                Text("Quitar")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },

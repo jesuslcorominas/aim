@@ -7,8 +7,8 @@ import com.jesuslcorominas.aim.core.model.Ticket
 
 /**
  * This state as it counts for the draw that matters at [epochMillis]. When it belongs to a previous
- * draw, that one goes to the history and only the numbers and what is played on them remain. When it
- * already belongs to this draw it is this same instance.
+ * draw, that one goes to the history and only the numbers, what is played on them and their notes
+ * remain. When it already belongs to this draw it is this same instance.
  *
  * A state of a later draw is left as it is: the clock of the device went back, and nothing is
  * archived nor forgotten because of that.
@@ -21,7 +21,8 @@ fun AppState.forDrawAt(
     val own = ownDrawYear() ?: return copy(drawYear = year)
     if (own >= year) return this
     return AppState(
-        tickets = tickets.map { Ticket(it.number, it.amountCents) },
+        // The notes go on with the number; the photo was of last year's ticket.
+        tickets = tickets.map { Ticket(it.number, it.amountCents, notes = it.notes) },
         drawYear = year,
         history = if (tickets.isEmpty()) history else history.archiving(PastDraw(own, tickets, drawStatus)),
     )

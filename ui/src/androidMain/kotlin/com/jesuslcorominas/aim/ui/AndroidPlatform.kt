@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.repository.PrizeNotifier
+import com.jesuslcorominas.aim.ui.tickets.AndroidTicketPhotoStore
+import com.jesuslcorominas.aim.ui.tickets.TicketPhotoStore
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
 import org.koin.dsl.module
@@ -68,4 +70,5 @@ fun androidPlatformModule(context: Context) =
     module {
         single<Settings> { SharedPreferencesSettings(context.getSharedPreferences("aim", Context.MODE_PRIVATE)) }
         single<PrizeNotifier> { AndroidNotifier(context) }
+        single<TicketPhotoStore> { AndroidTicketPhotoStore(context) }
     }

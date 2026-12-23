@@ -25,6 +25,12 @@ data class TicketsUiState(
     val message: String? = null,
     /** The draws of previous years, the latest first. Read-only. */
     val history: List<PastDrawItem> = emptyList(),
+    /** The number turned to show its photo and notes; only one at a time. */
+    val flippedNumber: String? = null,
+    /** The number whose photo the user asked to take away, waiting for confirmation. */
+    val pendingPhotoRemoval: String? = null,
+    /** The photo shown full screen. */
+    val viewingPhoto: String? = null,
     /** The main prizes of the draw, in their order; null when there is no summary of this draw. */
     val mainPrizes: List<MainPrizeItem>? = null,
 )
@@ -34,6 +40,9 @@ data class TicketItem(
     val played: String,
     val prize: String,
     val won: Boolean,
+    /** Name of its photo in the [TicketPhotoStore], null when it has none (or it is gone). */
+    val photo: String? = null,
+    val notes: String = "",
 )
 
 /** A main prize: its [number] is «Pendiente» until drawn; [owned] when the user plays it. */
@@ -59,5 +68,6 @@ data class TicketForm(
     val originalNumber: String? = null,
     val number: String = "",
     val amount: String = "20",
+    val notes: String = "",
     val error: String? = null,
 )
