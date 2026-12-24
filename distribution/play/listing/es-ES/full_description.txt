@@ -3,18 +3,24 @@
 QUÉ PUEDES HACER
 • Apuntar tus números y lo que juegas en cada uno: un décimo, una participación o un billete.
 • Escanear el décimo o la papeleta: haz una foto con la cámara o elígela de la galería y la app lee los números y los importes. Antes de guardar nada, revisas lo que ha leído y lo corriges si hace falta.
+• Girar un número con un toque: en su cara trasera tienes la foto del boleto (la del escaneo, o una que hagas o elijas) y tus notas, por ejemplo con quién lo juegas.
+• Compartir un número desde su cara trasera: se envía el número, lo que juegas, el enlace de la app en Google Play y la foto si la tiene. Nunca tus notas ni el premio.
 • Ver lo que te toca según lo que juegas en cada número, con todos sus premios: premio principal, aproximaciones, centena, terminaciones y reintegro.
+• Ver los premios mayores tocando el trofeo de la cabecera en cuanto empieza el sorteo: el Gordo, el segundo, el tercero, los cuartos y los quintos con su importe, «Pendiente» los que aún no han salido y marcados los que juegas.
 • Recibir una notificación cuando un número tiene premio, y otra solo si cambia el importe.
+• Consultar los sorteos anteriores: el 24 de marzo el sorteo de diciembre pasa al histórico, en solo lectura, con lo jugado y lo ganado en cada número, y la lista queda libre para el siguiente.
 • Editar o eliminar tus números cuando quieras.
 
 CÓMO FUNCIONA EL DÍA DEL SORTEO
-Antes del sorteo la app no consulta nada y te muestra la cuenta atrás hasta el 22 de diciembre a las 9:00. Cuando empieza, comprueba tus números cada 5 minutos, también con la app cerrada, y muestra un aviso fijo con lo ganado hasta el momento y un botón para detenerlo. Cuando la lista oficial está completa, deja de consultar. Para ello usa varias fuentes públicas de resultados.
-Android puede retrasar las comprobaciones si el móvil está en reposo, y para empezar puntual a las 9:00 tendrás que permitir «Alarmas y recordatorios» cuando la app te lo pida.
+Antes del sorteo la app no consulta nada y te muestra la cuenta atrás hasta el 22 de diciembre a las 9:00. A esa hora te avisa aunque el móvil esté en reposo o con ahorro de batería. Si le das el permiso «Alarmas y recordatorios», empieza a seguir tus números sola; sin él, basta con tocar el aviso. Desde ese momento comprueba tus números cada 5 minutos, también con la app cerrada, y muestra un aviso fijo con lo ganado hasta el momento y un botón para detenerlo. Cuando la lista oficial está completa, deja de consultar. Para ello usa varias fuentes públicas de resultados.
+Antes del sorteo, si falta algún permiso que necesita, la app te lo dice y te lleva a su ajuste.
 
 TU PRIVACIDAD
 • Sin cuentas, sin registro y sin anuncios.
-• Tus números y lo que juegas se guardan solo en tu móvil.
-• La foto del boleto se lee en tu móvil, no se envía a ningún servidor de la app y se borra al hacer el siguiente escaneo.
+• Tus números, lo que juegas y tus notas se guardan solo en tu móvil.
+• La foto del boleto se lee en tu móvil y no se envía a ningún servidor de la app. Para enseñártela con el número, la app guarda en su espacio privado una copia reducida, sin los datos de la foto original como la ubicación. No va a tu galería ni a la copia de seguridad de Android, y se borra al quitar la foto o al borrar los números que la usan.
+• Si tienes activada la copia de seguridad de Android, tus números y tus notas pueden ir en ella, en tu cuenta de Google. Las fotos, no.
+• Un número solo sale del móvil si tú lo compartes, y a la app que tú elijas.
 • Los resultados se descargan completos y se comparan en tu móvil. Solo si esas fuentes fallan o aún no tienen datos, la app pregunta tus números uno a uno a El País.
 Política de privacidad: https://jesuslcorominas.github.io/aim/privacidad.html
 

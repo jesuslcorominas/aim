@@ -1,5 +1,7 @@
 [
   {"raw": "premios.png", "headline": "¿Te ha tocado?\nLo ves al momento"},
+  {"raw": "cara-trasera.png", "headline": "Gira el número:\nsu foto y tus notas"},
+  {"raw": "premios-mayores.png", "headline": "Los premios mayores,\nde un vistazo"},
   {"raw": "alta.png", "headline": "Apunta tus décimos y participaciones"},
   {"raw": "escaneo.png", "headline": "Escanea el boleto y se rellena solo"},
   {"raw": "aviso.png", "headline": "Te avisa en cuanto toca"},
