@@ -91,9 +91,8 @@ retención del 20 % por encima de 40.000 € por décimo).
   revisión del escaneo), `AddSource`/`AddSourceStore` (la forma de añadir que el usuario fijó,
   guardada en el móvil) y `TicketSort`/`TicketSortStore` (los órdenes de la lista y el elegido,
   también guardado en el móvil). `TicketsUiMapper` ordena los `Ticket` antes de mapearlos.
-  `HistoryScreen`: los sorteos anteriores, en solo lectura. `MainPrizesScreen`: los premios mayores del
-  sorteo, en solo lectura. Las dos usan la misma cabecera (`BackHeader`); `App` decide cuál de las tres
-  pantallas se ve.
+  `HistoryScreen`: los sorteos anteriores, en solo lectura. `App` decide si se ve esa pantalla o el listado.
+  `MainPrizesDialog`: los premios mayores del sorteo, en un popup sobre el listado.
   `TicketBack` gira la tarjeta de un número (`FlippableTicket`) para enseñar su foto y sus notas, y
   `PhotoViewer` abre la foto a pantalla completa.
 - Fotos de los números: `Ticket` solo guarda el nombre del fichero. `TicketPhotoStore` (interfaz)

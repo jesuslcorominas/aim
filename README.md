@@ -25,9 +25,9 @@ te avisa con una notificación cuando alguno tiene premio.
   después, a pantalla completa con otro toque) y sus notas; todo se queda en el móvil y las fotos no
   entran en la copia de seguridad. Se puede ordenar por número, por cantidad jugada o por premio (el orden por
   defecto, con los pendientes de comprobar al final); la elección se guarda en el móvil.
-- Muestra en una pantalla propia, abierta con el trofeo de la cabecera, los números del Gordo, el
-  segundo, el tercero, los dos cuartos y los ocho quintos con su importe por décimo, «Pendiente» los
-  que no han salido y marcados los que juegas.
+- Muestra en un popup, abierto con el trofeo de la cabecera, los números del Gordo, el segundo, el
+  tercero, los dos cuartos y los ocho quintos con su importe por décimo, «-----» los que no han salido
+  y en naranja los que juegas.
 - Guarda un histórico: el 24 de marzo, cuando los décimos ya han caducado, archiva el sorteo de
   diciembre con lo jugado y lo ganado en cada número, en solo lectura, y deja la lista preparada para el
   siguiente con los mismos números.
@@ -124,10 +124,13 @@ La versión de la app está en `gradle.properties` (`app.versionName`, `app.vers
   issue.
 - `create-release-pr.yml` (push a `release/**`): abre la PR de la release contra `main`.
 - `release.yml` (PRs a `main`): `Tests & Lint`.
-- `publish-android.yml` (merge en `main`): bundle firmado y subida a la pista interna de Google Play
+- `publish-android.yml` (push a `release/**`): bundle firmado y subida a la pista beta (prueba
+  abierta) de Google Play; la prueba abierta se crea una vez en Play Console. Si el `versionCode` ya
+  está en Play, botominas lo sube en la rama release y el run siguiente es el que sube
   ([publicación](docs/publicacion-android.md)).
-- `post-release.yml` (merge en `main`): crea la release de GitHub si la PR viene de `release/*` y
-  siempre abre la PR que sincroniza `main` con `develop`.
+- `post-release.yml` (merge en `main`): si la PR viene de `release/*`, promociona a producción el
+  `versionCode` que ya está en beta, sin recompilar, y crea la release de GitHub solo si la
+  promoción sale bien. Siempre abre la PR que sincroniza `main` con `develop`.
 - `pages.yml` (push a `main` que toque `site/**`): publica `site/` en GitHub Pages, donde está la
   política de privacidad.
 - `branch-cleanup.yml`: borra la rama de una PR fusionada.

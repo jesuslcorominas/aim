@@ -31,8 +31,8 @@ data class TicketsUiState(
     val pendingPhotoRemoval: String? = null,
     /** The photo shown full screen. */
     val viewingPhoto: String? = null,
-    /** The main prizes of the draw, in their order; null when there is no summary of this draw. */
-    val mainPrizes: List<MainPrizeItem>? = null,
+    /** The main prizes of the draw; null when there is no summary of this draw. */
+    val mainPrizes: MainPrizesPanel? = null,
 )
 
 data class TicketItem(
@@ -45,13 +45,32 @@ data class TicketItem(
     val notes: String = "",
 )
 
-/** A main prize: its [number] is «Pendiente» until drawn; [owned] when the user plays it. */
-data class MainPrizeItem(
+/** The main prizes of the draw of [year], in the blocks of their popup. */
+data class MainPrizesPanel(
+    val year: Int,
+    val first: MainPrizeGroup,
+    val second: MainPrizeGroup,
+    val third: MainPrizeGroup,
+    val fourth: MainPrizeGroup,
+    val fifth: MainPrizeGroup,
+)
+
+/** The [numbers] that win the same [prize], from the lowest to the highest, those not drawn yet last. */
+data class MainPrizeGroup(
     val title: String,
-    val number: String,
     val prize: String,
+    val numbers: List<MainPrizeNumber>,
+)
+
+/**
+ * A number of a main prize, «-----» until drawn; [owned] when the user plays it. [description] is what
+ * a screen reader says.
+ */
+data class MainPrizeNumber(
+    val number: String,
     val pending: Boolean,
     val owned: Boolean,
+    val description: String,
 )
 
 /** A draw of a previous year. [note] warns when its prizes may be incomplete. */

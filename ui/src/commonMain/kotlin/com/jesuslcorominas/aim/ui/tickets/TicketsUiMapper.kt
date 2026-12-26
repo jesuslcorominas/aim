@@ -51,28 +51,48 @@ object TicketsUiMapper {
     private fun mainPrizes(
         current: AppState,
         nowEpochMillis: Long,
-    ): List<MainPrizeItem>? {
+    ): MainPrizesPanel? {
         val prizes = current.mainPrizes?.takeIf { it.year == DrawCalendar.drawYear(nowEpochMillis) } ?: return null
         val own = current.tickets.map { it.number }.toSet()
-        return MainPrizes.CATEGORIES.zip(prizes.numbers) { category, number ->
-            MainPrizeItem(
-                title = mainPrizeTitle(category),
-                number = number ?: "Pendiente",
-                prize = "${Money.format(category.prizePerDecimoCents)} al décimo",
-                pending = number == null,
-                owned = number != null && number in own,
+        val drawn = MainPrizes.CATEGORIES.zip(prizes.numbers).groupBy({ it.first }, { it.second })
+
+        fun group(
+            category: MainPrizeCategory,
+            title: String,
+            single: String = title,
+        ): MainPrizeGroup {
+            val prize = "${Money.format(category.prizePerDecimoCents)} al décimo"
+            return MainPrizeGroup(
+                title = title,
+                prize = prize,
+                numbers =
+                    drawn.getValue(category).sortedWith(nullsLast(naturalOrder())).map {
+                        mainPrizeNumber(it, single, prize, owned = it in own)
+                    },
             )
         }
+        return MainPrizesPanel(
+            year = prizes.year,
+            first = group(MainPrizeCategory.FIRST, "El Gordo"),
+            second = group(MainPrizeCategory.SECOND, "Segundo premio"),
+            third = group(MainPrizeCategory.THIRD, "Tercer premio"),
+            fourth = group(MainPrizeCategory.FOURTH, "Cuartos premios", single = "Cuarto premio"),
+            fifth = group(MainPrizeCategory.FIFTH, "Quintos premios", single = "Quinto premio"),
+        )
     }
 
-    private fun mainPrizeTitle(category: MainPrizeCategory): String =
-        when (category) {
-            MainPrizeCategory.FIRST -> "El Gordo"
-            MainPrizeCategory.SECOND -> "Segundo premio"
-            MainPrizeCategory.THIRD -> "Tercer premio"
-            MainPrizeCategory.FOURTH -> "Cuarto premio"
-            MainPrizeCategory.FIFTH -> "Quinto premio"
-        }
+    private fun mainPrizeNumber(
+        number: String?,
+        title: String,
+        prize: String,
+        owned: Boolean,
+    ) = MainPrizeNumber(
+        number = number ?: "-----",
+        pending = number == null,
+        owned = owned,
+        description =
+            listOfNotNull(title, number ?: "Pendiente", prize, "Lo juegas".takeIf { owned }).joinToString(", "),
+    )
 
     private fun pastDraw(
         draw: PastDraw,
