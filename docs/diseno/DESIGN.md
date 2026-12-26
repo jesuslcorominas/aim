@@ -78,12 +78,15 @@ Tipografía: sans del sistema, números en negrita con espaciado (Public Sans en
    pueden faltar premios.
 7. **Premios mayores**: se abre con el icono de trofeo de la cabecera del listado (delante del de
    sorteos anteriores), que solo aparece cuando hay un resumen de los premios mayores del sorteo en
-   curso. Cabecera con flecha de volver y «Premios mayores», y una tarjeta por premio en el orden del
-   sorteo: «El Gordo», «Segundo premio», «Tercer premio», dos «Cuarto premio» y ocho «Quinto premio».
-   A la izquierda el título (`blue-dark`, semibold) y el importe por décimo («400.000 € al décimo»,
-   `text-muted`); a la derecha el número en la tipografía de los números (28 sp, `blue`) o «Pendiente»
-   en `text-muted`. Un premio que el usuario juega va con fondo `orange`, texto `on-orange` y la línea
-   «Lo juegas». Aviso de app no oficial al final.
+   curso. Es un popup sobre el listado, sin aspa: se cierra con atrás o tocando fuera. Cabecera `blue`
+   con «Premios mayores» y el año del sorteo. Debajo, cuatro bloques separados por una línea `border`:
+   «El Gordo»; «Segundo premio» y «Tercer premio» en dos columnas; «Cuartos premios», y «Quintos
+   premios» en una rejilla de cuatro columnas. Cada bloque lleva el título (`blue-dark`, negrita), los
+   números en recuadros `surface` con la tipografía de los números (`blue`; el Gordo, el más grande) y
+   el importe por décimo una vez («400.000 € al décimo», `text-muted`). Cuartos y quintos van de menor a
+   mayor; los que no han salido, al final, como «-----» en `text-muted`. Un número que el usuario juega
+   va en un recuadro `orange` con texto `on-orange`; el lector de pantalla añade «Lo juegas». Aviso de
+   app no oficial al final. Si no cabe, el contenido se desplaza bajo la cabecera.
 8. **Notificación**: "¡El 07834 tiene premio!" / "Por tus 20 € te tocan 1.250 €."
 
 ## Icono

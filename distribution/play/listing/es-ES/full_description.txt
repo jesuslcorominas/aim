@@ -6,7 +6,7 @@ QUÉ PUEDES HACER
 • Girar un número con un toque: en su cara trasera tienes la foto del boleto (la del escaneo, o una que hagas o elijas) y tus notas, por ejemplo con quién lo juegas.
 • Compartir un número desde su cara trasera: se envía el número, lo que juegas, el enlace de la app en Google Play y la foto si la tiene. Nunca tus notas ni el premio.
 • Ver lo que te toca según lo que juegas en cada número, con todos sus premios: premio principal, aproximaciones, centena, terminaciones y reintegro.
-• Ver los premios mayores tocando el trofeo de la cabecera en cuanto empieza el sorteo: el Gordo, el segundo, el tercero, los cuartos y los quintos con su importe, «Pendiente» los que aún no han salido y marcados los que juegas.
+• Ver los premios mayores tocando el trofeo de la cabecera en cuanto empieza el sorteo: el Gordo, el segundo, el tercero, los cuartos y los quintos con su importe, con guiones los que aún no han salido y en naranja los que juegas.
 • Recibir una notificación cuando un número tiene premio, y otra solo si cambia el importe.
 • Consultar los sorteos anteriores: el 24 de marzo el sorteo de diciembre pasa al histórico, en solo lectura, con lo jugado y lo ganado en cada número, y la lista queda libre para el siguiente.
 • Editar o eliminar tus números cuando quieras.
