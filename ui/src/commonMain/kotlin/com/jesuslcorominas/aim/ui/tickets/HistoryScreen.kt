@@ -57,7 +57,7 @@ fun HistoryScreen(
 
 /** The blue bar of a secondary screen: back arrow and [title]. */
 @Composable
-internal fun BackHeader(
+private fun BackHeader(
     title: String,
     onBack: () -> Unit,
 ) {
