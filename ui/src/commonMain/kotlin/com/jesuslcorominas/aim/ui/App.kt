@@ -17,7 +17,7 @@ import com.jesuslcorominas.aim.ui.theme.AimTheme
 import com.jesuslcorominas.aim.ui.tickets.AddSource
 import com.jesuslcorominas.aim.ui.tickets.DeleteTicketDialog
 import com.jesuslcorominas.aim.ui.tickets.HistoryScreen
-import com.jesuslcorominas.aim.ui.tickets.MainPrizesScreen
+import com.jesuslcorominas.aim.ui.tickets.MainPrizesDialog
 import com.jesuslcorominas.aim.ui.tickets.PhotoViewer
 import com.jesuslcorominas.aim.ui.tickets.RemovePhotoDialog
 import com.jesuslcorominas.aim.ui.tickets.TicketBackActions
@@ -75,10 +75,6 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             HistoryScreen(state.history, onBack = { showingHistory = false })
             return@AimTheme
         }
-        state.mainPrizes?.takeIf { showingMainPrizes }?.let { prizes ->
-            MainPrizesScreen(prizes, onBack = { showingMainPrizes = false })
-            return@AimTheme
-        }
         state.viewingPhoto?.let {
             PhotoViewer(it, viewModel::onPhotoViewerClose)
             return@AimTheme
@@ -107,6 +103,9 @@ fun App(viewModel: TicketsViewModel = koinViewModel()) {
             onFlip = viewModel::onFlip,
             back = back,
         )
+        state.mainPrizes?.takeIf { showingMainPrizes }?.let { prizes ->
+            MainPrizesDialog(prizes, onDismiss = { showingMainPrizes = false })
+        }
         state.form?.let { form ->
             TicketFormSheet(
                 form,

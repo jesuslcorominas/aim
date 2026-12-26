@@ -7,7 +7,7 @@ import com.jesuslcorominas.aim.core.model.PastDraw
 import com.jesuslcorominas.aim.core.model.PrizeNotification
 import com.jesuslcorominas.aim.core.model.Ticket
 import com.jesuslcorominas.aim.core.usecase.TicketError
-import com.jesuslcorominas.aim.core.util.Money
+import com.jesuslcorominas.aim.ui.tickets.MainPrizesPanel
 import com.jesuslcorominas.aim.ui.tickets.TicketSort
 import com.jesuslcorominas.aim.ui.tickets.TicketsUiMapper
 import kotlin.test.Test
@@ -311,45 +311,71 @@ class TicketsUiMapperTest {
         assertNull(TicketsUiMapper.map(lastYear, duringTheDraw).mainPrizes)
     }
 
+    private fun mainPrizes(
+        prizes: MainPrizes,
+        tickets: List<Ticket> = emptyList(),
+        now: Long = duringTheDraw,
+    ) = TicketsUiMapper.map(AppState(tickets, drawYear = prizes.year, mainPrizes = prizes), now).mainPrizes!!
+
+    private fun MainPrizesPanel.groups() = listOf(first, second, third, fourth, fifth)
+
     @Test
     fun aSummaryWithNothingDrawnYetShowsEveryPrizeAsPending() {
-        val state = AppState(drawYear = 2026, mainPrizes = MainPrizes(2026, List(13) { null }))
-        val items = TicketsUiMapper.map(state, duringTheDraw).mainPrizes!!
-        assertEquals(13, items.size)
-        assertTrue(items.all { it.pending && it.number == "Pendiente" && !it.owned })
+        val groups = mainPrizes(MainPrizes(2026, List(13) { null })).groups()
+        assertEquals(listOf(1, 1, 1, 2, 8), groups.map { it.numbers.size })
+        assertTrue(groups.flatMap { it.numbers }.all { it.pending && it.number == "-----" && !it.owned })
+        assertEquals(
+            "El Gordo, Pendiente, 400.000 € al décimo",
+            groups
+                .first()
+                .numbers
+                .single()
+                .description,
+        )
     }
 
     @Test
-    fun mainPrizesInOrderWithTheirNumbersAndPrizesPerDecimo() {
-        val state = AppState(drawYear = 2026, mainPrizes = drawn2026)
-        val items = TicketsUiMapper.map(state, duringTheDraw).mainPrizes!!
+    fun mainPrizesTakeTheYearOfTheirDraw() {
+        assertEquals(2026, mainPrizes(drawn2026).year)
+        val nextDraw = Instant.parse("2027-12-22T10:00:00Z").toEpochMilliseconds()
+        assertEquals(2027, mainPrizes(drawn2026.copy(year = 2027), now = nextDraw).year)
+    }
+
+    @Test
+    fun mainPrizesInBlocksWithTheirPrizePerDecimo() {
+        val groups = mainPrizes(drawn2026).groups()
         assertEquals(
-            listOf("El Gordo", "Segundo premio", "Tercer premio") +
-                List(2) { "Cuarto premio" } +
-                List(8) { "Quinto premio" },
-            items.map { it.title },
+            listOf("El Gordo", "Segundo premio", "Tercer premio", "Cuartos premios", "Quintos premios"),
+            groups.map { it.title },
         )
-        assertEquals(drawn2026.numbers, items.map { it.number })
-        assertEquals("09445", items[9].number)
         assertEquals(
-            listOf(40_000_000L, 12_500_000L, 5_000_000L, 2_000_000L, 600_000L).map { "${Money.format(it)} al décimo" },
-            listOf(items[0], items[1], items[2], items[3], items[5]).map { it.prize },
+            listOf("400.000 €", "125.000 €", "50.000 €", "20.000 €", "6.000 €").map { "$it al décimo" },
+            groups.map { it.prize },
         )
-        assertEquals("400.000 € al décimo", items[0].prize)
-        assertTrue(items.none { it.pending })
+        assertEquals(listOf("11076", "41078", "65539"), groups.take(3).map { it.numbers.single().number })
+        assertTrue(groups.flatMap { it.numbers }.none { it.pending })
+    }
+
+    @Test
+    fun fourthAndFifthPrizesGoFromLowestToHighestWithThePendingOnesLast() {
+        val panel = mainPrizes(drawn2026.copy(numbers = drawn2026.numbers.map { n -> n.takeIf { it != "94529" } }))
+        assertEquals(listOf("63042", "83256"), panel.fourth.numbers.map { it.number })
+        assertEquals(
+            listOf("09445", "42599", "46081", "54028", "68127", "80438", "91256", "-----"),
+            panel.fifth.numbers.map { it.number },
+        )
+        assertEquals(
+            listOf(7),
+            panel.fifth.numbers.indices
+                .filter { panel.fifth.numbers[it].pending },
+        )
     }
 
     @Test
     fun aMainPrizeTheUserPlaysIsMarked() {
         val tickets = listOf(Ticket("09445", 2_000), Ticket("12345", 500))
         val pending = MainPrizes(2026, listOf<String?>(null) + drawn2026.numbers.drop(1))
-        val items =
-            TicketsUiMapper
-                .map(
-                    AppState(tickets, drawYear = 2026, mainPrizes = pending),
-                    duringTheDraw,
-                ).mainPrizes!!
-        assertEquals(listOf(9), items.indices.filter { items[it].owned })
-        assertFalse(items[0].owned)
+        val owned = mainPrizes(pending, tickets).groups().flatMap { it.numbers }.filter { it.owned }
+        assertEquals(listOf("Quinto premio, 09445, 6.000 € al décimo, Lo juegas"), owned.map { it.description })
     }
 }
