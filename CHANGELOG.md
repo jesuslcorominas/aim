@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2026-12-26)
+
+- Los premios mayores se ven en un popup sobre el listado, con el año del sorteo en el título y agrupados con su importe: el Gordo, el segundo, el tercero, los cuartos y los quintos, estos dos de menor a mayor. Se cierra con atrás o tocando fuera (PR #52).
+
 ## 1.1.0 (2026-12-23)
 
 - Al empezar un ciclo nuevo, la primera comprobación olvida los premios, los avisos y el estado del sorteo anterior; conserva los números y lo jugado (PR #33, issue #32).
